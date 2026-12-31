@@ -1,0 +1,16 @@
+# Build artifacts & dependencies
+node_modules/
+.next/
+out/
+build/
+pnpm-lock.yaml
+
+# Agent skills & generated reports
+.agents/
+playwright-report/
+test-results/
+coverage/
+
+# Documentation and markdown specs (keep hand edited prose untouched)
+*.md
+docs/

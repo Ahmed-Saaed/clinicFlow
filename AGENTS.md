@@ -28,12 +28,16 @@ pnpm install
 # Dev server
 pnpm dev
 
-# Typecheck & build
+# Lint, format, typecheck, test & build
+pnpm lint
+pnpm format:check
 pnpm typecheck
+pnpm test
+pnpm check
 pnpm build
 ```
 
-## Tooling (planned for `/develop tooling`)
+## Tooling
 
 - **Lint & format**: ESLint (Next.js flat config) + Prettier
 - **Pre commit**: Husky + `lint-staged` running lint, format, and typecheck

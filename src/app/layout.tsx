@@ -4,8 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "ClinicFlow",
-  description:
-    "Administrative operations platform for small private clinics in Egypt.",
+  description: "Administrative operations platform for small private clinics in Egypt.",
 };
 
 /**

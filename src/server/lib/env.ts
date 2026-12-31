@@ -25,9 +25,7 @@ const nodeEnvSchema = z.enum(["development", "test", "production"]);
  * (such as Better Auth secrets, WhatsApp credentials, or Inngest keys).
  */
 const serverEnvSchema = z.object({
-  DATABASE_URL: z
-    .string()
-    .min(1, "DATABASE_URL is required to connect to PostgreSQL."),
+  DATABASE_URL: z.string().min(1, "DATABASE_URL is required to connect to PostgreSQL."),
   DIRECT_URL: z.string().min(1).optional(),
   LOG_LEVEL: logLevelSchema.default("info"),
   NODE_ENV: nodeEnvSchema.default("development"),

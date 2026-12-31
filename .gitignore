@@ -22,6 +22,11 @@ pnpm-debug.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# Test & coverage output
+/coverage
+/playwright-report
+/test-results
+
 # OS & editor files
 .DS_Store
 Thumbs.db

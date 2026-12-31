@@ -54,7 +54,10 @@ function serializeSafeError(err: unknown): Record<string, unknown> {
     message: err.message,
   };
 
-  if (typeof errorWithCode.code === "string" || typeof errorWithCode.code === "number") {
+  if (
+    typeof errorWithCode.code === "string" ||
+    typeof errorWithCode.code === "number"
+  ) {
     safeError.code = errorWithCode.code;
   }
 

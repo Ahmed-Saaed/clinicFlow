@@ -50,7 +50,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | # | Feature | Phase | Status |
 |---|---|---|---|
 | 1 | Stack & architecture | Foundation | done |
-| 2 | Coding standards & tooling | Foundation | in-progress |
+| 2 | Coding standards & tooling | Foundation | done |
 | 3 | Data model | Foundation | planned |
 | 4 | Design system & UI foundation | Foundation | planned |
 | 5 | Authentication & clinic workspace | Release 1 | planned |
@@ -86,8 +86,8 @@ Decide the technical stack and scaffold a runnable project with health checks an
 - [x] Verify it (skipped): `/check verify stack & architecture`
 - [x] Test it (skipped): `/test stack & architecture`
 
-### 2. Coding standards & tooling · in-progress
-code in AGENTS.md
+### 2. Coding standards & tooling · done
+code in AGENTS.md, eslint.config.mjs, vitest.config.ts, playwright.config.ts, .github/workflows/ci.yml
 <!--
   STEP 2: Always runs right AFTER the scaffold exists, never before.
   /audit inspects your real scaffolded files and writes your project conventions into root AGENTS.md.
@@ -97,7 +97,7 @@ code in AGENTS.md
 Capture real project conventions from the scaffolded codebase (including clear, plain language comments throughout all code so every step is easy to understand), then install linting, formatting, strict type checking, and pre-commit enforcement.
 **Done when:** root `AGENTS.md` reflects the real scaffolded stack and code commenting standard, and type check, lint, format, and build commands all run clean.
 - [x] Capture conventions + tooling choices: `/audit`
-- [ ] Install tooling: `/develop coding standards & tooling`
+- [x] Install tooling: `/develop coding standards & tooling`
 
 ### 3. Data model · planned · needs a decision
 <!--
