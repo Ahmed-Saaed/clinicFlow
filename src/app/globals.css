@@ -1,1 +1,163 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/**
+ * ClinicFlow Design System Tokens — Clinical Calm Teal (Light Mode for Release 1)
+ *
+ * All UI colors flow through these semantic custom properties.
+ * Dark mode hooks are reserved via `.dark` for a future release.
+ */
+:root {
+  --radius: 0.5rem;
+
+  /* Canvas and elevated surfaces */
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+
+  /* Primary clinical teal brand action */
+  --primary: #0f766e;
+  --primary-hover: #115e59;
+  --primary-foreground: #ffffff;
+
+  /* Secondary and muted neutral surfaces */
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+
+  /* Interactive accent hover */
+  --accent: #f0fdfa;
+  --accent-foreground: #0f766e;
+
+  /* Solid destructive action and invalid border */
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+
+  /* Borders, inputs, and keyboard focus ring */
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #0f766e;
+
+  /* Sidebar workspace shell */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0f172a;
+  --sidebar-primary: #0f766e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f0fdfa;
+  --sidebar-accent-foreground: #0f766e;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #0f766e;
+
+  /* Semantic status surfaces (soft bg / high-contrast ink / crisp border) */
+  --status-success-bg: #ecfdf5;
+  --status-success-fg: #065f46;
+  --status-success-border: #a7f3d0;
+
+  --status-warning-bg: #fffbeb;
+  --status-warning-fg: #92400e;
+  --status-warning-border: #fde68a;
+
+  --status-destructive-bg: #fef2f2;
+  --status-destructive-fg: #991b1b;
+  --status-destructive-border: #fecaca;
+
+  --status-info-bg: #f0fdfa;
+  --status-info-fg: #115e59;
+  --status-info-border: #99f6e4;
+
+  --status-neutral-bg: #f1f5f9;
+  --status-neutral-fg: #334155;
+  --status-neutral-border: #cbd5e1;
+
+  /* Fallback font stack before locale attribute applies */
+  --font-active-sans:
+    var(--font-ibm-plex-arabic), var(--font-ibm-plex-latin), system-ui, sans-serif;
+}
+
+/* Locale-aware primary font stack switching attached to <html> */
+html[lang="ar"] {
+  --font-active-sans:
+    var(--font-ibm-plex-arabic), var(--font-ibm-plex-latin), system-ui, sans-serif;
+}
+
+html[lang="en"] {
+  --font-active-sans:
+    var(--font-ibm-plex-latin), var(--font-ibm-plex-arabic), system-ui, sans-serif;
+}
+
+/* Reserved `.dark` hook for future dark mode support */
+.dark {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-active-sans);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-status-success-bg: var(--status-success-bg);
+  --color-status-success-fg: var(--status-success-fg);
+  --color-status-success-border: var(--status-success-border);
+  --color-status-warning-bg: var(--status-warning-bg);
+  --color-status-warning-fg: var(--status-warning-fg);
+  --color-status-warning-border: var(--status-warning-border);
+  --color-status-destructive-bg: var(--status-destructive-bg);
+  --color-status-destructive-fg: var(--status-destructive-fg);
+  --color-status-destructive-border: var(--status-destructive-border);
+  --color-status-info-bg: var(--status-info-bg);
+  --color-status-info-fg: var(--status-info-fg);
+  --color-status-info-border: var(--status-info-border);
+  --color-status-neutral-bg: var(--status-neutral-bg);
+  --color-status-neutral-fg: var(--status-neutral-fg);
+  --color-status-neutral-border: var(--status-neutral-border);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+}

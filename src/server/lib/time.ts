@@ -1,14 +1,13 @@
 import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
+import { CLINIC_TIMEZONE } from "@/lib/format/time";
 import { ValidationError } from "@/server/lib/errors";
 
 /**
- * Default clinic timezone for ClinicFlow.
- *
- * All timestamps are stored in UTC in PostgreSQL and converted to
- * Africa/Cairo only when rendering for clinic staff or patients.
+ * Re-exported from the browser-safe format module so server code and UI code
+ * share one canonical clinic timezone constant (`Africa/Cairo`).
  */
-export const CLINIC_TIMEZONE = "Africa/Cairo";
+export { CLINIC_TIMEZONE };
 
 /**
  * Returns the current UTC timestamp as a JavaScript Date.

@@ -1,0 +1,122 @@
+{
+  "common": {
+    "appName": "ClinicFlow",
+    "tagline": "Private Clinic Operations System",
+    "metadataTitle": "ClinicFlow | Clinic Operations",
+    "metadataDescription": "Appointment reminders, material stock tracking, and insurance pre-approval chasing for private clinics in Egypt.",
+    "switchToArabic": "العربية",
+    "switchToEnglish": "English",
+    "switchLocaleLabel": "Switch language",
+    "home": "Home",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "save": "Save",
+    "close": "Close",
+    "openMenu": "Open menu",
+    "referenceId": "Reference ID",
+    "healthCheckLink": "System health check",
+    "designSystemLink": "Design system showcase",
+    "foundationReadyTitle": "Bilingual UI foundation is ready",
+    "foundationReadyDescription": "ClinicFlow is configured for Arabic RTL and English LTR with Africa/Cairo time formatting and EGP currency display.",
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "We could not find the page you requested. Check the URL or return to the home screen.",
+    "backToHome": "Back to home",
+    "statuses": {
+      "BOOKED": "Booked",
+      "CONFIRMED": "Confirmed",
+      "CANCELLED": "Cancelled",
+      "NO_SHOW": "No show",
+      "SEEN": "Seen",
+      "SCHEDULED": "Scheduled",
+      "SENT": "Sent",
+      "DELIVERED": "Delivered",
+      "READ": "Read",
+      "FAILED": "Failed",
+      "SKIPPED": "Skipped",
+      "PENDING": "Pending"
+    }
+  },
+  "nav": {
+    "desk": "Reception Desk",
+    "appointments": "Appointments",
+    "materials": "Stock & Suppliers",
+    "insurance": "Insurance Approvals",
+    "measurement": "Measurement",
+    "designSystem": "Design System",
+    "clinicWorkspace": "Clinic workspace"
+  },
+  "states": {
+    "loading": "Loading...",
+    "emptyTitle": "No records yet",
+    "emptyDescription": "Items will appear here as soon as your clinic adds them.",
+    "errorTitle": "Something went wrong",
+    "errorDescription": "We could not load this section right now. Please try again."
+  },
+  "validation": {
+    "required": "This field is required.",
+    "invalidPhone": "Enter a valid Egyptian phone number starting with +20 or 01.",
+    "invalidEmail": "Enter a valid email address.",
+    "minLength": "Must be at least {min} characters."
+  },
+  "designSystem": {
+    "pageTitle": "Design System Showcase",
+    "pageDescription": "Interactive reference for ClinicFlow colors, typography, bidi isolation, and base components (development only).",
+    "demoClinicName": "Nile Specialty Clinic",
+    "devOnlyBadge": "Dev only",
+    "sections": {
+      "colors": "Color Palette (Clinical Calm Teal)",
+      "typography": "Typography Scale",
+      "bidi": "Africa/Cairo Time, EGP Amounts, and Bidi Isolation",
+      "statuses": "Semantic Status Badges",
+      "components": "Interactive Components and Overlays",
+      "form": "Form Validation (React Hook Form + Zod 4)",
+      "states": "Loading, Empty, and Error States"
+    },
+    "bidiExamples": {
+      "appointmentSentencePrefix": "Patient Ahmed Mahmoud is booked for",
+      "appointmentSentenceMiddle": "on phone",
+      "invoiceSentencePrefix": "Required supplies total",
+      "adjustmentSentencePrefix": "Supplier credit adjustment of",
+      "phoneLabel": "Egyptian phone number",
+      "cairoTimeLabel": "Africa/Cairo 12-hour time",
+      "egpPositiveLabel": "EGP whole amount",
+      "egpNegativeLabel": "Negative EGP with decimals"
+    },
+    "actions": {
+      "openDialog": "Open dialog",
+      "dialogTitle": "Confirm reminder send",
+      "dialogDescription": "A WhatsApp appointment reminder will be sent using the Africa/Cairo appointment time.",
+      "triggerSuccessToast": "Success toast",
+      "triggerErrorToast": "Error toast",
+      "toastSuccessMessage": "Clinic settings saved successfully.",
+      "toastErrorMessage": "Could not reach the reminder service.",
+      "moreOptions": "More actions",
+      "optionView": "View details",
+      "optionExport": "Export CSV",
+      "submitForm": "Test validation",
+      "formValidToast": "Form input is valid and ready to save."
+    },
+    "form": {
+      "patientNameLabel": "Patient name",
+      "patientNamePlaceholder": "e.g. Sara Ali",
+      "phoneLabel": "Phone number (WhatsApp)",
+      "phonePlaceholder": "+20 100 123 4567",
+      "phoneDescription": "Uses LTR direction so leading + signs stay aligned.",
+      "emailLabel": "Follow-up email",
+      "emailPlaceholder": "desk@clinic.example",
+      "channelLabel": "Reminder channel",
+      "channelPlaceholder": "Select channel",
+      "channelWhatsapp": "WhatsApp",
+      "channelPhone": "Phone call",
+      "notesLabel": "Desk notes (operational only)",
+      "notesPlaceholder": "e.g. Patient prefers evening slots"
+    },
+    "table": {
+      "patient": "Patient",
+      "phone": "Phone",
+      "time": "Appointment",
+      "amount": "Fee",
+      "status": "Status"
+    }
+  }
+}

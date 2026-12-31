@@ -1,7 +1,7 @@
 # 0003. Design system and bilingual UI foundation
 
 **Date**: 2026-12-31
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

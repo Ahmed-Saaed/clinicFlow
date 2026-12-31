@@ -1,0 +1,122 @@
+{
+  "common": {
+    "appName": "ClinicFlow",
+    "tagline": "نظام إدارة عمليات العيادات الخاصة",
+    "metadataTitle": "ClinicFlow | إدارة عمليات العيادات",
+    "metadataDescription": "تذكيرات المواعيد، متابعة المخزون، وموافقات التأمين للعيادات الخاصة في مصر.",
+    "switchToArabic": "العربية",
+    "switchToEnglish": "English",
+    "switchLocaleLabel": "تغيير اللغة",
+    "home": "الرئيسية",
+    "retry": "إعادة المحاولة",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "close": "إغلاق",
+    "openMenu": "فتح القائمة",
+    "referenceId": "رقم المرجع",
+    "healthCheckLink": "فحص حالة النظام",
+    "designSystemLink": "معرض نظام التصميم",
+    "foundationReadyTitle": "الأساس ثنائي اللغة جاهز للعمل",
+    "foundationReadyDescription": "واجهة ClinicFlow مضبوطة للغة العربية (من اليمين لليسار) والإنجليزية مع توقيت القاهرة وتنسيق الجنيه المصري.",
+    "notFoundTitle": "الصفحة غير موجودة",
+    "notFoundDescription": "لم نتمكن من العثور على الصفحة التي تبحث عنها. تحقق من الرابط أو عد إلى الصفحة الرئيسية.",
+    "backToHome": "العودة إلى الرئيسية",
+    "statuses": {
+      "BOOKED": "محجوز",
+      "CONFIRMED": "مؤكد",
+      "CANCELLED": "ملغي",
+      "NO_SHOW": "لم يحضر",
+      "SEEN": "تم الكشف",
+      "SCHEDULED": "مجدول",
+      "SENT": "تم الإرسال",
+      "DELIVERED": "تم التسليم",
+      "READ": "تمت القراءة",
+      "FAILED": "فشل الإرسال",
+      "SKIPPED": "تم التخطي",
+      "PENDING": "قيد الانتظار"
+    }
+  },
+  "nav": {
+    "desk": "مكتب الاستقبال",
+    "appointments": "المواعيد",
+    "materials": "المخزون والموردون",
+    "insurance": "موافقات التأمين",
+    "measurement": "التقارير والقياس",
+    "designSystem": "نظام التصميم",
+    "clinicWorkspace": "مساحة عمل العيادة"
+  },
+  "states": {
+    "loading": "جاري التحميل...",
+    "emptyTitle": "لا توجد بيانات بعد",
+    "emptyDescription": "ستظهر السجلات هنا بمجرد إضافتها إلى العيادة.",
+    "errorTitle": "حدث خطأ غير متوقع",
+    "errorDescription": "تعذر تحميل البيانات الآن. يرجى المحاولة مرة أخرى."
+  },
+  "validation": {
+    "required": "هذا الحقل مطلوب.",
+    "invalidPhone": "أدخل رقم هاتف مصري صحيح يبدأ بـ +20 أو 01.",
+    "invalidEmail": "أدخل بريدًا إلكترونيًا صحيحًا.",
+    "minLength": "يجب أن يحتوي هذا الحقل على {min} أحرف على الأقل."
+  },
+  "designSystem": {
+    "pageTitle": "معرض نظام التصميم",
+    "pageDescription": "مرجع تفاعلي للألوان والخطوط وعزل النص ثنائي الاتجاه والمكونات الأساسية في ClinicFlow (بيئة التطوير فقط).",
+    "demoClinicName": "عيادة النيل التخصصية",
+    "devOnlyBadge": "بيئة التطوير فقط",
+    "sections": {
+      "colors": "لوحة الألوان (Clinical Calm Teal)",
+      "typography": "سلم الخطوط والوضوح العربي",
+      "bidi": "توقيت القاهرة، الجنيه المصري، وعزل النص ثنائي الاتجاه",
+      "statuses": "شارات الحالة الدلالية",
+      "components": "المكونات التفاعلية والنوافذ",
+      "form": "التحقق من النماذج (React Hook Form + Zod 4)",
+      "states": "حالات التحميل والفراغ والخطأ"
+    },
+    "bidiExamples": {
+      "appointmentSentencePrefix": "موعد المريض أحمد محمود يوم",
+      "appointmentSentenceMiddle": "على الرقم",
+      "invoiceSentencePrefix": "قيمة المستلزمات المطلوبة",
+      "adjustmentSentencePrefix": "تسوية مرتجع مورد بقيمة",
+      "phoneLabel": "رقم هاتف مصري",
+      "cairoTimeLabel": "توقيت القاهرة (12 ساعة)",
+      "egpPositiveLabel": "مبلغ بالجنيه المصري",
+      "egpNegativeLabel": "مبلغ سالب بكسور"
+    },
+    "actions": {
+      "openDialog": "فتح نافذة حوار",
+      "dialogTitle": "تأكيد إرسال التذكير",
+      "dialogDescription": "سيتم إرسال رسالة تذكير عبر واتساب بالموعد المحدد بتوقيت القاهرة.",
+      "triggerSuccessToast": "إشعار نجاح",
+      "triggerErrorToast": "إشعار خطأ",
+      "toastSuccessMessage": "تم حفظ إعدادات العيادة بنجاح.",
+      "toastErrorMessage": "تعذر الاتصال بخدمة التذكيرات.",
+      "moreOptions": "خيارات إضافية",
+      "optionView": "عرض التفاصيل",
+      "optionExport": "تصدير CSV",
+      "submitForm": "اختبار التحقق",
+      "formValidToast": "البيانات صحيحة وجاهزة للحفظ."
+    },
+    "form": {
+      "patientNameLabel": "اسم المريض",
+      "patientNamePlaceholder": "مثال: سارة علي",
+      "phoneLabel": "رقم الهاتف (واتساب)",
+      "phonePlaceholder": "+20 100 123 4567",
+      "phoneDescription": "يُكتب الرقم من اليسار لليمين لتجنب انقلاب علامة +.",
+      "emailLabel": "البريد الإلكتروني للمتابعة",
+      "emailPlaceholder": "desk@clinic.example",
+      "channelLabel": "قناة التذكير",
+      "channelPlaceholder": "اختر القناة",
+      "channelWhatsapp": "واتساب",
+      "channelPhone": "اتصال هاتفي",
+      "notesLabel": "ملاحظات الاستقبال (تشغيلية فقط)",
+      "notesPlaceholder": "مثال: يفضل المريض المواعيد المسائية"
+    },
+    "table": {
+      "patient": "المريض",
+      "phone": "الهاتف",
+      "time": "الموعد",
+      "amount": "الرسوم",
+      "status": "الحالة"
+    }
+  }
+}

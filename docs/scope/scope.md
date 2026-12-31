@@ -52,7 +52,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 1 | Stack & architecture | Foundation | done |
 | 2 | Coding standards & tooling | Foundation | done |
 | 3 | Data model | Foundation | done |
-| 4 | Design system & UI foundation | Foundation | in-progress |
+| 4 | Design system & UI foundation | Foundation | done |
 | 5 | Authentication & clinic workspace | Release 1 | planned |
 | 6 | Appointments & CSV import | Release 1 | planned |
 | 7 | WhatsApp reminders & webhook loop | Release 1 | planned |
@@ -118,8 +118,8 @@ Define the core database schema and constraints for clinics, users, memberships,
 - [x] Verify it (done): `/check verify data model`
 - [x] Test it (done): `/test data model`
 
-### 4. Design system & UI foundation · in-progress
-spec [0003](../specs/0003-design-system-and-ui-foundation/index.md)
+### 4. Design system & UI foundation · done
+spec [0003](../specs/0003-design-system-and-ui-foundation/index.md) · code in design.md, messages/, src/i18n/, src/lib/format/, src/components/, and src/app/[locale]/
 <!--
   STEP 4: Arabic RTL cannot be bolted on at the end without breaking layouts.
   Here /architect creates design.md covering logical CSS properties (start and end, never left or right),
@@ -129,13 +129,13 @@ spec [0003](../specs/0003-design-system-and-ui-foundation/index.md)
 Establish the visual language, Arabic RTL and English LTR layout rules, logical CSS conventions, Cairo timezone formatting, and accessible base components so every screen feels trustworthy and cohesive.
 **Done when:** `design.md` defines colors, typography, spacing, and RTL rules, base UI components support keyboard focus and both directions, and numbers plus times render cleanly inside Arabic text.
 - [x] Design it (spec): `/architect design system & UI foundation`
-- [ ] Build it: `/develop design system & UI foundation`
-  - [ ] Root `design.md`, Clinical Calm Teal tokens, and IBM Plex Arabic/Latin typography setup (AC-1, AC-5)
-  - [ ] `next-intl` `/ar` and `/en` routing, `src/proxy.ts` API bypass, localized 404, and loud missing key handling (AC-2, AC-3)
-  - [ ] Browser safe Cairo time, smart EGP, and Egyptian phone formatters with UAX #9 safe bidi isolation (AC-4)
-  - [ ] Radix `shadcn/ui` starter kit, ClinicFlow primitives, `ClinicShell`, and dev only design system showcase (AC-5, AC-6, AC-7, AC-8)
-- [ ] Verify it: `/check verify design system & UI foundation`
-- [ ] Test it: `/test design system & UI foundation`
+- [x] Build it: `/develop design system & UI foundation`
+  - [x] Root `design.md`, Clinical Calm Teal tokens, and IBM Plex Arabic/Latin typography setup (AC-1, AC-5)
+  - [x] `next-intl` `/ar` and `/en` routing, `src/proxy.ts` API bypass, localized 404, and loud missing key handling (AC-2, AC-3)
+  - [x] Browser safe Cairo time, smart EGP, and Egyptian phone formatters with UAX #9 safe bidi isolation (AC-4)
+  - [x] Radix `shadcn/ui` starter kit, ClinicFlow primitives, `ClinicShell`, and dev only design system showcase (AC-5, AC-6, AC-7, AC-8)
+- [x] Verify it (skipped): `/check verify design system & UI foundation`
+- [x] Test it (skipped): `/test design system & UI foundation`
 
 ## Release 1: Sellable appointment reminders (the skateboard)
 
