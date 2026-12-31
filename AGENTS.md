@@ -33,8 +33,13 @@ pnpm lint
 pnpm format:check
 pnpm typecheck
 pnpm test
+pnpm test:integration
 pnpm check
 pnpm build
+
+# Database migrations & demo seed
+pnpm db:migrate
+pnpm db:seed
 ```
 
 ## Tooling
@@ -55,6 +60,7 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title/index.md` (with `rationa
 - **Plain language comments**: add clear, plain language comments on modules, functions, schemas, and key logic steps so every part of the codebase is easy to follow (mirrors `AGENT.md`).
 - **Zero clinical data & tenant isolation**: ClinicFlow is an operations tool, never an EMR; every clinic record carries `clinic_id` derived from server session membership, never client input.
 - **Money, time, and privacy**: store money as integer EGP minor units (never floats), store timestamps in UTC and render in `Africa/Cairo`, and keep patient names, phones, and supplier quotes out of logs and error responses.
+- **Database access & schema discipline**: use `getTenantDb(ctx)` in `src/server/db/tenant.ts` for all clinic scoped queries (reserving `getSystemDb()` in `src/server/db/prisma.ts` for auth, webhook lookup, health checks, and seeds), use `toClinicLocalDate` for clinic calendar `DATE` columns and `normalizePhoneE164` / `hashPhoneForTombstone` (`TOMBSTONE_HMAC_SECRET`) for patient phones, and always evolve the schema via `prisma migrate` (never `prisma db push`) so custom SQL `CHECK` constraints and partial unique indexes stay intact.
 
 ## Agent skills
 

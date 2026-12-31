@@ -1,5 +1,12 @@
 {
   "skills": {
+    "ask-sonner": {
+      "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "computedHash": "edecb2b9a86288e52f54a95ac2887297be1c2f024822762a95da1d32fc979347",
+      "skillPath": "skills/ask-sonner/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
     "better-auth-best-practices": {
       "commit": "20c9e88a5c007461a703f1c213572b073196113e",
       "computedHash": "2773c3687f2cf96d659049ebf2d8c86058a33541b09360712df0dc6b1404c403",
@@ -28,6 +35,13 @@
       "source": "shadcn-ui/ui",
       "sourceType": "github"
     },
+    "next-intl-app-router": {
+      "commit": "f5a7853d0d7db66ff7956fbaf504365c7971007d",
+      "computedHash": "b0e1e4480e0eff0b9f1853a177b8f051fa6d37eef3b442bc96ea73a3ae699f25",
+      "skillPath": "skills/frontend/next-intl-app-router/SKILL.md",
+      "source": "liuchiawei/agent-skills",
+      "sourceType": "github"
+    },
     "prisma-cli": {
       "commit": "f55a9ed43bdd62cb51b6037c61618c8885151404",
       "computedHash": "410b5b91579a3a5c7588089c2ab6b0d92b85afe925cf0f3dff21ff527d815adf",
@@ -40,6 +54,13 @@
       "computedHash": "74f1588304b61af83b53ab51f6cf3b53b1661fdbdc5f38e7e2c6d0fc354c6e61",
       "skillPath": "prisma-client-api/SKILL.md",
       "source": "prisma/skills",
+      "sourceType": "github"
+    },
+    "react-hook-form": {
+      "commit": "cf93c57cac89d6fc3e4194686000411567f5caf3",
+      "computedHash": "1bf04dd22b6b89e075c1418fe864698ae9973fdd6a0a93d76c69bdd7edcacb27",
+      "skillPath": "skills/.curated/react-hook-form/SKILL.md",
+      "source": "pproenca/dot-skills",
       "sourceType": "github"
     },
     "shadcn": {
