@@ -1,0 +1,17 @@
+// ClinicFlow Prisma schema.
+//
+// Feature 1 (Stack & architecture) sets up the PostgreSQL connection and
+// Prisma Client generator only. Core clinic, patient, appointment, material,
+// and insurance tables will be added in Feature 3 (Data model).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  // Pooled connection string for runtime queries (Neon PgBouncer in cloud).
+  url       = env("DATABASE_URL")
+  // Direct (unpooled) connection string for Prisma Migrate schema changes.
+  directUrl = env("DIRECT_URL")
+}

@@ -1,0 +1,25 @@
+# Local PostgreSQL 17 database for ClinicFlow development and testing.
+# Start with: docker compose up -d
+# Stop with:  docker compose down
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: clinicflow-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: clinicflow
+      POSTGRES_PASSWORD: clinicflow
+      POSTGRES_DB: clinicflow
+    volumes:
+      - clinicflow_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clinicflow -d clinicflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  clinicflow_pgdata:
