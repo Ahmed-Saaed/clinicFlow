@@ -1,5 +1,6 @@
 import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
+import { ValidationError } from "@/server/lib/errors";
 
 /**
  * Default clinic timezone for ClinicFlow.
@@ -34,4 +35,36 @@ export function formatInCairo(
   const date = typeof input === "string" ? new Date(input) : input;
   const cairoDate = new TZDate(date, CLINIC_TIMEZONE);
   return format(cairoDate, pattern);
+}
+
+/**
+ * Converts a UTC Date into the clinic's local calendar date represented as
+ * UTC midnight (`Date.UTC(year, month, day)`), safe for PostgreSQL `DATE`
+ * columns (`@db.Date`) such as `Reminder.sendDate` and `ApprovalChaseTask.chaseDate`.
+ *
+ * Example: `2026-12-31T22:30:00Z` in `Africa/Cairo` (UTC+2) is `2027-01-01 00:30`
+ * locally, so this returns `2027-01-01T00:00:00.000Z`.
+ */
+export function toClinicLocalDate(
+  utcDate: Date,
+  timeZone: string = CLINIC_TIMEZONE
+): Date {
+  if (!(utcDate instanceof Date) || Number.isNaN(utcDate.getTime())) {
+    throw new ValidationError("A valid UTC Date is required for toClinicLocalDate.");
+  }
+
+  let localDate: TZDate;
+  try {
+    localDate = new TZDate(utcDate, timeZone);
+  } catch {
+    throw new ValidationError("Invalid clinic timezone.");
+  }
+
+  if (Number.isNaN(localDate.getTime())) {
+    throw new ValidationError("Invalid clinic timezone.");
+  }
+
+  return new Date(
+    Date.UTC(localDate.getFullYear(), localDate.getMonth(), localDate.getDate())
+  );
 }

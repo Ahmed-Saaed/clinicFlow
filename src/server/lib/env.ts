@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EnvError } from "@/server/lib/errors";
 
 /**
  * Valid log levels supported by Pino.
@@ -18,6 +19,13 @@ const logLevelSchema = z.enum([
  */
 const nodeEnvSchema = z.enum(["development", "test", "production"]);
 
+const tombstoneHmacSecretSchema = z
+  .string()
+  .regex(
+    /^[0-9a-fA-F]{64,}$/,
+    "TOMBSTONE_HMAC_SECRET must be at least 64 hex characters (32 random bytes)."
+  );
+
 /**
  * Full server environment schema for the scaffold phase.
  *
@@ -27,6 +35,7 @@ const nodeEnvSchema = z.enum(["development", "test", "production"]);
 const serverEnvSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required to connect to PostgreSQL."),
   DIRECT_URL: z.string().min(1).optional(),
+  TOMBSTONE_HMAC_SECRET: tombstoneHmacSecretSchema.optional(),
   LOG_LEVEL: logLevelSchema.default("info"),
   NODE_ENV: nodeEnvSchema.default("development"),
 });
@@ -37,6 +46,7 @@ export type NodeEnv = z.infer<typeof nodeEnvSchema>;
 
 // Cached validated environment so we only parse process.env once per process.
 let cachedEnv: ServerEnv | null = null;
+let cachedTombstoneSecret: string | null = null;
 
 /**
  * Lazily reads and validates server environment variables on first use.
@@ -83,9 +93,33 @@ export function getNodeEnv(): NodeEnv {
 }
 
 /**
+ * Lazily reads and validates TOMBSTONE_HMAC_SECRET (minimum 64 hex chars / 32 bytes).
+ *
+ * Validated separately from DATABASE_URL so health checks and builds do not fail
+ * when only database config is present, while tombstone hashing always fails loudly
+ * with EnvError if the secret is missing or too short.
+ */
+export function getTombstoneHmacSecret(): string {
+  if (cachedTombstoneSecret) {
+    return cachedTombstoneSecret;
+  }
+
+  const parsed = tombstoneHmacSecretSchema.safeParse(process.env.TOMBSTONE_HMAC_SECRET);
+  if (!parsed.success) {
+    throw new EnvError(
+      "Invalid or missing TOMBSTONE_HMAC_SECRET (must be at least 64 hex characters / 32 bytes)."
+    );
+  }
+
+  cachedTombstoneSecret = parsed.data;
+  return cachedTombstoneSecret;
+}
+
+/**
  * Clears the cached environment object. Useful in automated tests that
  * swap process.env values between test cases.
  */
 export function resetServerEnvCache(): void {
   cachedEnv = null;
+  cachedTombstoneSecret = null;
 }

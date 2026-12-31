@@ -1,8 +1,18 @@
-// ClinicFlow Prisma schema.
+// ClinicFlow core operational database schema (Spec 0002).
 //
-// Feature 1 (Stack & architecture) sets up the PostgreSQL connection and
-// Prisma Client generator only. Core clinic, patient, appointment, material,
-// and insurance tables will be added in Feature 3 (Data model).
+// Covers all four planned releases across five operational domains:
+//   A. Tenancy, identity, and audit
+//   B. Patients, consent, and phone tombstones
+//   C. Doctors, appointments, reminders, and message events
+//   D. Materials, suppliers, stock ledger, price observations, and notifications
+//   E. Insurers, approval requests, and daily chase tasks
+//
+// Architectural guardrails enforced here:
+//   - Zero clinical data: no diagnosis, clinical note, treatment plan, or medical attachment columns.
+//   - Strict tenant isolation: every clinic-owned table carries a required `clinic_id` and uses
+//     composite foreign keys with `onDelete: Restrict` so PostgreSQL physically rejects cross-clinic links.
+//   - Money in integer minor units (EGP piasters), timestamps in UTC (`TIMESTAMPTZ(3)`),
+//     and clinic local calendar dates in `DATE`.
 
 generator client {
   provider = "prisma-client-js"
@@ -14,4 +24,664 @@ datasource db {
   url       = env("DATABASE_URL")
   // Direct (unpooled) connection string for Prisma Migrate schema changes.
   directUrl = env("DIRECT_URL")
+}
+
+// ============================================================================
+// Enums
+// ============================================================================
+
+enum Locale {
+  AR
+  EN
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum ClinicRole {
+  OWNER
+  DESK
+  OPERATOR
+}
+
+enum ActorSource {
+  MANUAL
+  JOB
+  WEBHOOK
+}
+
+enum ConsentPurpose {
+  APPOINTMENT_ADMIN
+  MARKETING_RECALL
+}
+
+enum ConsentSource {
+  CSV_IMPORT
+  DESK_MANUAL
+  WHATSAPP_OPT_IN
+  WHATSAPP_STOP
+}
+
+enum TombstoneReason {
+  PATIENT_DELETED
+  PERMANENT_OPT_OUT
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CONFIRMED
+  CANCELLED
+  NO_SHOW
+  SEEN
+}
+
+enum AppointmentSource {
+  MANUAL
+  IMPORT
+}
+
+enum ReminderStatus {
+  SCHEDULED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  CANCELLED
+  SKIPPED
+}
+
+enum MessageDirection {
+  OUTBOUND
+  INBOUND
+}
+
+enum MessageEventType {
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  BUTTON_CONFIRM
+  BUTTON_CANCEL
+  TEXT_REPLY
+  STOP_KEYWORD
+}
+
+enum MaterialUnit {
+  PIECE
+  BOX
+  ML
+  G
+}
+
+enum StockMovementType {
+  PURCHASE_IN
+  USE_OUT
+  COUNT_CORRECTION
+  WASTE
+}
+
+enum PriceSourceType {
+  INVOICE
+  QUOTE
+  RECEIPT
+  OTHER
+}
+
+enum PriceAlertDirection {
+  INCREASE
+  DECREASE
+  BOTH
+}
+
+enum NotificationType {
+  LOW_STOCK
+  LOW_STOCK_ESCALATION
+  PRICE_CHANGE
+  REMINDER_FAILURE
+  APPROVAL_OVERDUE
+}
+
+enum NotificationStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+enum ApprovalStatus {
+  REQUESTED
+  CHASING
+  APPROVED
+  REJECTED
+  ABANDONED
+}
+
+enum ChaseTaskStatus {
+  OPEN
+  COMPLETED
+}
+
+// ============================================================================
+// Domain A: Tenancy, identity, and audit
+// ============================================================================
+
+/// A private clinic workspace (the top-level tenant boundary).
+/// Stores clinic configuration and non-secret WhatsApp identifiers only.
+model Clinic {
+  id                        String   @id @default(uuid())
+  name                      String
+  slug                      String   @unique
+  defaultCurrency           String   @default("EGP") @map("default_currency") @db.VarChar(3)
+  timezone                  String   @default("Africa/Cairo")
+  defaultLocale             Locale   @default(AR) @map("default_locale")
+  reminderSendHour          Int      @default(18) @map("reminder_send_hour")
+  allowNegativeStock        Boolean  @default(false) @map("allow_negative_stock")
+  defaultLowStockThreshold  Int      @default(5) @map("default_low_stock_threshold")
+  isDemo                    Boolean  @default(false) @map("is_demo")
+  whatsappPhoneNumberId     String?  @unique @map("whatsapp_phone_number_id")
+  whatsappBusinessAccountId String?  @map("whatsapp_business_account_id")
+  createdAt                 DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                 DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  memberships               ClinicMembership[]
+  auditLogs                 AuditLog[]
+  patients                  Patient[]
+  patientConsents           PatientConsent[]
+  phoneTombstones           PhoneTombstone[]
+  doctors                   Doctor[]
+  appointments              Appointment[]
+  reminders                 Reminder[]
+  messageEvents             MessageEvent[]
+  materials                 Material[]
+  suppliers                 Supplier[]
+  stockMovements            StockMovement[]
+  materialPriceObservations MaterialPriceObservation[]
+  materialPriceAlertRules   MaterialPriceAlertRule[]
+  notifications             Notification[]
+  insurers                  Insurer[]
+  approvalRequests          ApprovalRequest[]
+  approvalChaseTasks        ApprovalChaseTask[]
+
+  @@map("clinics")
+}
+
+/// A human staff account that can belong to one or more clinics via ClinicMembership.
+/// Feature 5 connects Better Auth Session, Account, and Verification models to User.id.
+model User {
+  id            String     @id @default(uuid())
+  email         String     @unique
+  emailVerified Boolean    @default(false) @map("email_verified")
+  displayName   String     @map("display_name")
+  image         String?
+  status        UserStatus @default(ACTIVE)
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  memberships ClinicMembership[]
+
+  @@map("users")
+}
+
+/// Links a User to a Clinic with a role and fine-grained permissions.
+/// Staff are deactivated via `active = false`, never hard deleted, so historical actor FKs stay valid.
+model ClinicMembership {
+  id                      String     @id @default(uuid())
+  clinicId                String     @map("clinic_id")
+  userId                  String     @map("user_id")
+  role                    ClinicRole
+  permissions             String[]   @default([])
+  notificationPreferences Json       @default("{}") @map("notification_preferences")
+  active                  Boolean    @default(true)
+  createdAt               DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  auditLogs                  AuditLog[]                 @relation("AuditLogActor")
+  recordedConsents           PatientConsent[]           @relation("PatientConsentRecordedBy")
+  phoneTombstones            PhoneTombstone[]           @relation("PhoneTombstoneActor")
+  appointmentStatusChanges   Appointment[]              @relation("AppointmentStatusChangedBy")
+  resolvedMessageEvents      MessageEvent[]             @relation("MessageEventResolvedBy")
+  stockMovements             StockMovement[]            @relation("StockMovementActor")
+  priceObservations          MaterialPriceObservation[] @relation("PriceObservationCreatedBy")
+  receivedNotifications      Notification[]             @relation("NotificationRecipient")
+  acknowledgedNotifications  Notification[]             @relation("NotificationAcknowledgedBy")
+  closedApprovalRequests     ApprovalRequest[]          @relation("ApprovalRequestClosedBy")
+  assignedApprovalChaseTasks ApprovalChaseTask[]        @relation("ApprovalChaseTaskAssigned")
+
+  @@unique([clinicId, userId])
+  @@unique([clinicId, id])
+  @@map("clinic_memberships")
+}
+
+/// Append-only audit trail for security, configuration, price, and state-transition events.
+/// Metadata must never contain raw patient names, phone numbers, or supplier quotes.
+model AuditLog {
+  id          String      @id @default(uuid())
+  clinicId    String      @map("clinic_id")
+  actorUserId String?     @map("actor_user_id")
+  actorSource ActorSource @map("actor_source")
+  action      String
+  entityType  String      @map("entity_type")
+  entityId    String      @map("entity_id")
+  metadata    Json        @default("{}")
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  clinic          Clinic            @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  actorMembership ClinicMembership? @relation("AuditLogActor", fields: [clinicId, actorUserId], references: [clinicId, userId], onDelete: Restrict)
+
+  @@index([clinicId, entityType, entityId, createdAt])
+  @@index([clinicId, createdAt])
+  @@map("audit_logs")
+}
+
+// ============================================================================
+// Domain B: Patients, consent, and phone tombstones
+// ============================================================================
+
+/// Administrative patient contact record (never clinical).
+/// When deleted with historical references, the row is anonymized in place (`anonymizedAt` set,
+/// `phoneE164` cleared) and a keyed HMAC digest is written to `phone_tombstones`.
+model Patient {
+  id                  String    @id @default(uuid())
+  clinicId            String    @map("clinic_id")
+  fullName            String    @map("full_name")
+  phoneE164           String?   @map("phone_e164")
+  preferredLocale     Locale    @default(AR) @map("preferred_locale")
+  operationalNotes    String?   @map("operational_notes")
+  messagingOptedOut   Boolean   @default(false) @map("messaging_opted_out")
+  messagingOptedOutAt DateTime? @map("messaging_opted_out_at") @db.Timestamptz(3)
+  archivedAt          DateTime? @map("archived_at") @db.Timestamptz(3)
+  anonymizedAt        DateTime? @map("anonymized_at") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  clinic           Clinic            @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  consents         PatientConsent[]
+  appointments     Appointment[]
+  reminders        Reminder[]
+  messageEvents    MessageEvent[]
+  approvalRequests ApprovalRequest[]
+
+  @@unique([clinicId, id])
+  @@unique([clinicId, phoneE164])
+  @@index([clinicId, archivedAt])
+  @@map("patients")
+}
+
+/// Append-only ledger of patient messaging consent grants and revocations.
+model PatientConsent {
+  id               String         @id @default(uuid())
+  clinicId         String         @map("clinic_id")
+  patientId        String         @map("patient_id")
+  purpose          ConsentPurpose
+  granted          Boolean
+  source           ConsentSource
+  recordedByUserId String?        @map("recorded_by_user_id")
+  recordedAt       DateTime       @default(now()) @map("recorded_at") @db.Timestamptz(3)
+
+  clinic               Clinic            @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient              Patient           @relation(fields: [clinicId, patientId], references: [clinicId, id], onDelete: Restrict)
+  recordedByMembership ClinicMembership? @relation("PatientConsentRecordedBy", fields: [clinicId, recordedByUserId], references: [clinicId, userId], onDelete: Restrict)
+
+  @@index([clinicId, patientId, purpose, recordedAt])
+  @@map("patient_consents")
+}
+
+/// Stores a clinic-scoped keyed HMAC-SHA256 digest of a deleted or permanently opted-out phone
+/// number so future CSV imports never recreate or message that number without retaining raw PII.
+model PhoneTombstone {
+  id                 String          @id @default(uuid())
+  clinicId           String          @map("clinic_id")
+  phoneHash          String          @map("phone_hash")
+  reason             TombstoneReason
+  tombstonedByUserId String?         @map("tombstoned_by_user_id")
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  clinic                 Clinic            @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  tombstonedByMembership ClinicMembership? @relation("PhoneTombstoneActor", fields: [clinicId, tombstonedByUserId], references: [clinicId, userId], onDelete: Restrict)
+
+  @@unique([clinicId, phoneHash])
+  @@map("phone_tombstones")
+}
+
+// ============================================================================
+// Domain C: Doctors, appointments, reminders, and messaging
+// ============================================================================
+
+/// Doctor or practitioner directory entry used for operational scheduling only.
+model Doctor {
+  id          String   @id @default(uuid())
+  clinicId    String   @map("clinic_id")
+  displayName String   @map("display_name")
+  branchName  String?  @map("branch_name")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  appointments Appointment[]
+
+  @@unique([clinicId, id])
+  @@index([clinicId, active])
+  @@map("doctors")
+}
+
+/// Scheduled clinic appointment. Unique on (clinic_id, patient_id, starts_at) to prevent CSV duplicates.
+model Appointment {
+  id                    String            @id @default(uuid())
+  clinicId              String            @map("clinic_id")
+  patientId             String            @map("patient_id")
+  doctorId              String?           @map("doctor_id")
+  branchName            String?           @map("branch_name")
+  startsAt              DateTime          @map("starts_at") @db.Timestamptz(3)
+  endsAt                DateTime?         @map("ends_at") @db.Timestamptz(3)
+  status                AppointmentStatus @default(BOOKED)
+  source                AppointmentSource @default(MANUAL)
+  operationalNotes      String?           @map("operational_notes")
+  statusChangedAt       DateTime?         @map("status_changed_at") @db.Timestamptz(3)
+  statusChangedByUserId String?           @map("status_changed_by_user_id")
+  statusChangeSource    ActorSource?      @map("status_change_source")
+  lastManualResendAt    DateTime?         @map("last_manual_resend_at") @db.Timestamptz(3)
+  createdAt             DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  clinic                    Clinic            @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient                   Patient           @relation(fields: [clinicId, patientId], references: [clinicId, id], onDelete: Restrict)
+  doctor                    Doctor?           @relation(fields: [clinicId, doctorId], references: [clinicId, id], onDelete: Restrict)
+  statusChangedByMembership ClinicMembership? @relation("AppointmentStatusChangedBy", fields: [clinicId, statusChangedByUserId], references: [clinicId, userId], onDelete: Restrict)
+  reminders                 Reminder[]
+  messageEvents             MessageEvent[]
+
+  @@unique([clinicId, id])
+  @@unique([clinicId, patientId, startsAt])
+  @@index([clinicId, startsAt, status])
+  @@map("appointments")
+}
+
+/// Outbound WhatsApp appointment reminder record.
+/// A partial unique index in SQL enforces at most one scheduled reminder per
+/// (clinic_id, appointment_id, template_name, template_version, send_date) where is_manual_resend = false.
+model Reminder {
+  id                String         @id @default(uuid())
+  clinicId          String         @map("clinic_id")
+  appointmentId     String         @map("appointment_id")
+  patientId         String         @map("patient_id")
+  templateName      String         @map("template_name")
+  templateVersion   String         @map("template_version")
+  language          Locale
+  scheduledFor      DateTime       @map("scheduled_for") @db.Timestamptz(3)
+  sendDate          DateTime       @map("send_date") @db.Date
+  sentAt            DateTime?      @map("sent_at") @db.Timestamptz(3)
+  providerMessageId String?        @unique @map("provider_message_id")
+  status            ReminderStatus @default(SCHEDULED)
+  isManualResend    Boolean        @default(false) @map("is_manual_resend")
+  failureCode       String?        @map("failure_code")
+  skipReason        String?        @map("skip_reason")
+  attemptCount      Int            @default(0) @map("attempt_count")
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  clinic        Clinic         @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  appointment   Appointment    @relation(fields: [clinicId, appointmentId], references: [clinicId, id], onDelete: Restrict)
+  patient       Patient        @relation(fields: [clinicId, patientId], references: [clinicId, id], onDelete: Restrict)
+  messageEvents MessageEvent[]
+
+  @@unique([clinicId, id])
+  @@index([clinicId, sendDate, status])
+  @@map("reminders")
+}
+
+/// Immutable log of outbound and inbound WhatsApp events, deduplicated by `provider_event_id`.
+/// Only the desk attention resolution fields (`needsAttention`, `attentionResolvedAt`,
+/// `attentionResolvedByUserId`) may be updated after creation.
+model MessageEvent {
+  id                        String           @id @default(uuid())
+  clinicId                  String           @map("clinic_id")
+  reminderId                String?          @map("reminder_id")
+  appointmentId             String?          @map("appointment_id")
+  patientId                 String?          @map("patient_id")
+  direction                 MessageDirection
+  providerMessageId         String?          @map("provider_message_id")
+  providerEventId           String           @unique @map("provider_event_id")
+  eventType                 MessageEventType @map("event_type")
+  replyText                 String?          @map("reply_text")
+  needsAttention            Boolean          @default(false) @map("needs_attention")
+  attentionResolvedAt       DateTime?        @map("attention_resolved_at") @db.Timestamptz(3)
+  attentionResolvedByUserId String?          @map("attention_resolved_by_user_id")
+  payloadRedacted           Json             @default("{}") @map("payload_redacted")
+  occurredAt                DateTime         @map("occurred_at") @db.Timestamptz(3)
+  createdAt                 DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  clinic                        Clinic            @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  reminder                      Reminder?         @relation(fields: [clinicId, reminderId], references: [clinicId, id], onDelete: Restrict)
+  appointment                   Appointment?      @relation(fields: [clinicId, appointmentId], references: [clinicId, id], onDelete: Restrict)
+  patient                       Patient?          @relation(fields: [clinicId, patientId], references: [clinicId, id], onDelete: Restrict)
+  attentionResolvedByMembership ClinicMembership? @relation("MessageEventResolvedBy", fields: [clinicId, attentionResolvedByUserId], references: [clinicId, userId], onDelete: Restrict)
+
+  @@index([clinicId, providerMessageId])
+  @@index([clinicId, needsAttention, occurredAt])
+  @@index([clinicId, occurredAt])
+  @@map("message_events")
+}
+
+// ============================================================================
+// Domain D: Materials, suppliers, stock ledger, and price tracking
+// ============================================================================
+
+/// Clinic consumable material item.
+/// Materials with movement or price history cannot be hard deleted (RESTRICT); archive via `archivedAt`.
+model Material {
+  id                String       @id @default(uuid())
+  clinicId          String       @map("clinic_id")
+  name              String
+  category          String?
+  unit              MaterialUnit
+  lowStockThreshold Int?         @map("low_stock_threshold")
+  onHandQuantity    Int          @default(0) @map("on_hand_quantity")
+  archivedAt        DateTime?    @map("archived_at") @db.Timestamptz(3)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  clinic            Clinic                     @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  stockMovements    StockMovement[]
+  priceObservations MaterialPriceObservation[]
+  priceAlertRules   MaterialPriceAlertRule[]
+
+  @@unique([clinicId, id])
+  @@map("materials")
+}
+
+/// Clinic material supplier directory entry.
+/// Suppliers with price history cannot be hard deleted (RESTRICT); archive via `archivedAt`.
+model Supplier {
+  id         String    @id @default(uuid())
+  clinicId   String    @map("clinic_id")
+  name       String
+  phoneE164  String?   @map("phone_e164")
+  notes      String?
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  clinic            Clinic                     @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  priceObservations MaterialPriceObservation[]
+
+  @@unique([clinicId, id])
+  @@map("suppliers")
+}
+
+/// Append-only stock ledger recording every quantity delta, actor, and reason.
+model StockMovement {
+  id                String            @id @default(uuid())
+  clinicId          String            @map("clinic_id")
+  materialId        String            @map("material_id")
+  movementType      StockMovementType @map("movement_type")
+  quantityDelta     Int               @map("quantity_delta")
+  resultingOnHand   Int               @map("resulting_on_hand")
+  negativeStockFlag Boolean           @default(false) @map("negative_stock_flag")
+  reason            String
+  actorUserId       String            @map("actor_user_id")
+  occurredAt        DateTime          @map("occurred_at") @db.Timestamptz(3)
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  clinic          Clinic           @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  material        Material         @relation(fields: [clinicId, materialId], references: [clinicId, id], onDelete: Restrict)
+  actorMembership ClinicMembership @relation("StockMovementActor", fields: [clinicId, actorUserId], references: [clinicId, userId], onDelete: Restrict)
+
+  @@index([clinicId, materialId, occurredAt])
+  @@map("stock_movements")
+}
+
+/// Append-only supplier price observation stored in integer minor units (EGP piasters).
+/// Every price record requires an observed date and non-empty source reference.
+model MaterialPriceObservation {
+  id              String          @id @default(uuid())
+  clinicId        String          @map("clinic_id")
+  materialId      String          @map("material_id")
+  supplierId      String          @map("supplier_id")
+  unitPriceMinor  Int             @map("unit_price_minor")
+  currencyCode    String          @default("EGP") @map("currency_code") @db.VarChar(3)
+  quantityPriced  Decimal         @default(1) @map("quantity_priced") @db.Decimal(10, 3)
+  unitPriced      String          @map("unit_priced")
+  observedAt      DateTime        @map("observed_at") @db.Date
+  sourceType      PriceSourceType @map("source_type")
+  sourceReference String          @map("source_reference")
+  notes           String?
+  createdByUserId String          @map("created_by_user_id")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  clinic              Clinic           @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  material            Material         @relation(fields: [clinicId, materialId], references: [clinicId, id], onDelete: Restrict)
+  supplier            Supplier         @relation(fields: [clinicId, supplierId], references: [clinicId, id], onDelete: Restrict)
+  createdByMembership ClinicMembership @relation("PriceObservationCreatedBy", fields: [clinicId, createdByUserId], references: [clinicId, userId], onDelete: Restrict)
+
+  @@index([clinicId, materialId, supplierId, currencyCode, observedAt, createdAt])
+  @@map("material_price_observations")
+}
+
+/// Percentage price-change alert threshold (either clinic-wide default when `materialId` is null,
+/// or a per-material override). Partial unique indexes in SQL enforce one rule per scope.
+model MaterialPriceAlertRule {
+  id               String              @id @default(uuid())
+  clinicId         String              @map("clinic_id")
+  materialId       String?             @map("material_id")
+  direction        PriceAlertDirection @default(INCREASE)
+  thresholdPercent Decimal             @map("threshold_percent") @db.Decimal(5, 2)
+  enabled          Boolean             @default(true)
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  clinic   Clinic    @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  material Material? @relation(fields: [clinicId, materialId], references: [clinicId, id], onDelete: Restrict)
+
+  @@map("material_price_alert_rules")
+}
+
+/// Deduplicated in-app operational notifications for clinic staff.
+/// Unique on (clinic_id, dedupe_key), plus a SQL partial unique index for open LOW_STOCK alerts.
+model Notification {
+  id                   String             @id @default(uuid())
+  clinicId             String             @map("clinic_id")
+  recipientUserId      String             @map("recipient_user_id")
+  type                 NotificationType
+  title                String
+  payload              Json               @default("{}")
+  relatedEntityType    String             @map("related_entity_type")
+  relatedEntityId      String             @map("related_entity_id")
+  dedupeKey            String             @map("dedupe_key")
+  status               NotificationStatus @default(OPEN)
+  escalatedAt          DateTime?          @map("escalated_at") @db.Timestamptz(3)
+  readAt               DateTime?          @map("read_at") @db.Timestamptz(3)
+  acknowledgedAt       DateTime?          @map("acknowledged_at") @db.Timestamptz(3)
+  acknowledgedByUserId String?            @map("acknowledged_by_user_id")
+  createdAt            DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  clinic                   Clinic            @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  recipientMembership      ClinicMembership  @relation("NotificationRecipient", fields: [clinicId, recipientUserId], references: [clinicId, userId], onDelete: Restrict)
+  acknowledgedByMembership ClinicMembership? @relation("NotificationAcknowledgedBy", fields: [clinicId, acknowledgedByUserId], references: [clinicId, userId], onDelete: Restrict)
+
+  @@unique([clinicId, dedupeKey])
+  @@index([clinicId, recipientUserId, status, createdAt])
+  @@map("notifications")
+}
+
+// ============================================================================
+// Domain E: Insurers and pre-approval chasing
+// ============================================================================
+
+/// Health insurer operational directory and default turnaround SLA.
+model Insurer {
+  id                     String   @id @default(uuid())
+  clinicId               String   @map("clinic_id")
+  name                   String
+  contactChannel         String   @map("contact_channel")
+  portalUrl              String?  @map("portal_url")
+  defaultTurnaroundHours Int      @map("default_turnaround_hours")
+  active                 Boolean  @default(true)
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  clinic           Clinic            @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  approvalRequests ApprovalRequest[]
+
+  @@unique([clinicId, id])
+  @@map("insurers")
+}
+
+/// Administrative insurance pre-approval tracker (service code + turnaround metadata only).
+/// Zero clinical text, zero medical attachments, and zero stored `hours_waiting`.
+model ApprovalRequest {
+  id                      String         @id @default(uuid())
+  clinicId                String         @map("clinic_id")
+  patientId               String         @map("patient_id")
+  insurerId               String         @map("insurer_id")
+  serviceCode             String         @map("service_code")
+  requestedAt             DateTime       @map("requested_at") @db.Timestamptz(3)
+  promisedTurnaroundHours Int            @map("promised_turnaround_hours")
+  insurerReference        String?        @map("insurer_reference")
+  status                  ApprovalStatus @default(REQUESTED)
+  nextChaseAt             DateTime?      @map("next_chase_at") @db.Timestamptz(3)
+  closedAt                DateTime?      @map("closed_at") @db.Timestamptz(3)
+  closedByUserId          String?        @map("closed_by_user_id")
+  closeReason             String?        @map("close_reason")
+  createdAt               DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  clinic             Clinic              @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  patient            Patient             @relation(fields: [clinicId, patientId], references: [clinicId, id], onDelete: Restrict)
+  insurer            Insurer             @relation(fields: [clinicId, insurerId], references: [clinicId, id], onDelete: Restrict)
+  closedByMembership ClinicMembership?   @relation("ApprovalRequestClosedBy", fields: [clinicId, closedByUserId], references: [clinicId, userId], onDelete: Restrict)
+  chaseTasks         ApprovalChaseTask[]
+
+  @@unique([clinicId, id])
+  @@index([clinicId, status, requestedAt])
+  @@map("approval_requests")
+}
+
+/// Daily follow-up chase task for an overdue pre-approval request.
+/// Unique on (clinic_id, approval_request_id, chase_date) for at most one chase task per day.
+model ApprovalChaseTask {
+  id                String          @id @default(uuid())
+  clinicId          String          @map("clinic_id")
+  approvalRequestId String          @map("approval_request_id")
+  chaseDate         DateTime        @map("chase_date") @db.Date
+  channel           String?
+  contactedPerson   String?         @map("contacted_person")
+  insurerReference  String?         @map("insurer_reference")
+  outcome           String?
+  status            ChaseTaskStatus @default(OPEN)
+  assignedUserId    String?         @map("assigned_user_id")
+  completedAt       DateTime?       @map("completed_at") @db.Timestamptz(3)
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  clinic             Clinic            @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  approvalRequest    ApprovalRequest   @relation(fields: [clinicId, approvalRequestId], references: [clinicId, id], onDelete: Restrict)
+  assignedMembership ClinicMembership? @relation("ApprovalChaseTaskAssigned", fields: [clinicId, assignedUserId], references: [clinicId, userId], onDelete: Restrict)
+
+  @@unique([clinicId, approvalRequestId, chaseDate])
+  @@map("approval_chase_tasks")
 }

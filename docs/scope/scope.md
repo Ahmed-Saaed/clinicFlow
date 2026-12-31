@@ -51,7 +51,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 |---|---|---|---|
 | 1 | Stack & architecture | Foundation | done |
 | 2 | Coding standards & tooling | Foundation | done |
-| 3 | Data model | Foundation | planned |
+| 3 | Data model | Foundation | in-progress |
 | 4 | Design system & UI foundation | Foundation | planned |
 | 5 | Authentication & clinic workspace | Release 1 | planned |
 | 6 | Appointments & CSV import | Release 1 | planned |
@@ -99,7 +99,8 @@ Capture real project conventions from the scaffolded codebase (including clear, 
 - [x] Capture conventions + tooling choices: `/audit`
 - [x] Install tooling: `/develop coding standards & tooling`
 
-### 3. Data model · planned · needs a decision
+### 3. Data model · in-progress
+spec [0002](../specs/0002-core-data-model/index.md) · code in prisma/, src/server/db/, and src/server/lib/
 <!--
   STEP 3: The most important design decision in the project.
   Here /architect designs the core tables, constraints, and relationships:
@@ -108,7 +109,14 @@ Capture real project conventions from the scaffolded codebase (including clear, 
 -->
 Define the core database schema and constraints for clinics, users, memberships, patients, appointments, reminders, message events, materials, suppliers, stock movements, price observations, insurers, approvals, and audit logs.
 **Done when:** migrations apply cleanly, every tenant table carries `clinic_id`, money uses integer minor units, timestamps use UTC, unique constraints guard idempotency, and no clinical field exists anywhere.
-- [ ] Design it (spec): `/architect data model`
+- [x] Design it (spec): `/architect data model`
+- [x] Build it: `/develop data model`
+  - [x] Baseline Prisma schema and SQL migration with composite FKs, partial unique indexes, and CHECK constraints (AC-1, AC-2, AC-4, AC-5, AC-6, AC-7)
+  - [x] Environment config, error classes, Cairo date helper, and E.164 phone plus HMAC tombstone helpers (AC-4, AC-6)
+  - [x] Strict tenant scoped Prisma wrapper `getTenantDb(ctx)` and `getSystemDb()` (AC-2, AC-3)
+  - [x] Idempotent demo clinic seed script and PostgreSQL integration tests (AC-1 through AC-8)
+- [ ] Verify it: `/check verify data model`
+- [ ] Test it: `/test data model`
 
 ### 4. Design system & UI foundation · planned · needs a decision
 <!--

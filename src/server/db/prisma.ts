@@ -35,6 +35,18 @@ export function getPrismaClient(): PrismaClient {
 }
 
 /**
+ * Returns the unscoped system PrismaClient.
+ *
+ * Restricted to server-internal workflows that run before or outside a clinic
+ * session: authentication lookup, inbound webhook routing by
+ * `whatsappPhoneNumberId` or `providerMessageId`, health checks, and seed scripts.
+ * Never call `getSystemDb()` directly from clinic-scoped route handlers or services.
+ */
+export function getSystemDb(): PrismaClient {
+  return getPrismaClient();
+}
+
+/**
  * Runs a lightweight `SELECT 1` database check with a strict timeout.
  *
  * The default 5 second timeout gives Neon serverless Postgres time to wake

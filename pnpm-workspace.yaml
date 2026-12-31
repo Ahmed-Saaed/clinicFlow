@@ -1,5 +1,6 @@
-# Allow Prisma native engine and client postinstall scripts in pnpm.
+# Allow Prisma and esbuild (used by tsx for prisma/seed.ts) postinstall scripts in pnpm.
 allowBuilds:
   "@prisma/client": true
   "@prisma/engines": true
+  esbuild: true
   prisma: true
