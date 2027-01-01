@@ -183,7 +183,7 @@ Create, edit, cancel, and list clinic appointments, and import appointment batch
 - [x] Test it: `/test appointments & CSV import`
 
 ### 7. WhatsApp reminders & webhook loop · in-progress · GA
-spec [0005](../specs/0005-whatsapp-reminders-and-webhook-loop/index.md)
+spec [0005](../specs/0005-whatsapp-reminders-and-webhook-loop/index.md) · code in src/server/lib/whatsapp-templates.ts, src/server/integrations/whatsapp/, src/server/services/reminder.service.ts, src/server/services/whatsapp-webhook.service.ts, src/server/inngest/, src/app/api/inngest/, src/app/api/webhooks/whatsapp/, and src/app/api/appointments/[appointmentId]/reminders/
 <!--
   WHY THIS NEEDS A SPEC AND GA TAG:
   This is the heart of ClinicFlow and touches external messaging, security, and patient consent.
@@ -194,11 +194,11 @@ spec [0005](../specs/0005-whatsapp-reminders-and-webhook-loop/index.md)
 Send scheduled WhatsApp reminders using clinic approved templates, verify signed inbound webhooks, match confirm and cancel replies by provider message id, enforce STOP opt outs before every send, and capture unhandled text replies.
 **Done when:** running the reminder job twice sends once and skips duplicates, unsigned webhooks return 401, duplicate webhook deliveries store one event, confirm and cancel update appointments within 5 seconds, STOP blocks future sends, and failed sends retry cleanly then surface error codes.
 - [x] Design it (spec): `/architect whatsapp reminders & webhook loop`
-- [ ] Build it: `/develop whatsapp reminders & webhook loop`
-  - [ ] Lazy WhatsApp and Inngest env, `RateLimitError`, Pino redaction, versioned AR/EN templates, STOP normalizer, and Mock plus Meta provider adapters (AC-3, AC-5, AC-7, AC-8)
-  - [ ] Reminder service eligibility, idempotent creation, atomic retries, failure notifications, and hourly Cairo Inngest cron plus send worker (AC-1, AC-2, AC-3, AC-4)
-  - [ ] Signed Meta GET/POST webhook with per event deduplication, strict `context.id` confirm and cancel, STOP opt out, free text capture, and monotonic status updates (AC-5, AC-6, AC-7)
-  - [ ] Authenticated staff reminder list, template preview, hourly rate limited manual resend APIs, and Vitest integration test suite (AC-1 through AC-8)
+- [x] Build it: `/develop whatsapp reminders & webhook loop`
+  - [x] Lazy WhatsApp and Inngest env, `RateLimitError`, Pino redaction, versioned AR/EN templates, STOP normalizer, and Mock plus Meta provider adapters (AC-3, AC-5, AC-7, AC-8)
+  - [x] Reminder service eligibility, idempotent creation, atomic retries, failure notifications, and hourly Cairo Inngest cron plus send worker (AC-1, AC-2, AC-3, AC-4)
+  - [x] Signed Meta GET/POST webhook with per event deduplication, strict `context.id` confirm and cancel, STOP opt out, free text capture, and monotonic status updates (AC-5, AC-6, AC-7)
+  - [x] Authenticated staff reminder list, template preview, hourly rate limited manual resend APIs, and Vitest integration test suite (AC-1 through AC-8)
 - [ ] Verify it: `/check verify whatsapp reminders & webhook loop`
 - [ ] Test it: `/test whatsapp reminders & webhook loop`
 - [ ] Review it (fresh model): `/check review whatsapp reminders & webhook loop`

@@ -1,7 +1,7 @@
 # 0005. WhatsApp reminders and webhook loop
 
 **Date**: 2027-01-01
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

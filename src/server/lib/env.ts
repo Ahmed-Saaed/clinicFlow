@@ -48,6 +48,38 @@ export interface AuthEnv {
 }
 
 /**
+ * Valid WhatsApp provider adapter modes.
+ * - "mock": offline deterministic adapter for local development and tests.
+ * - "meta": live Meta WhatsApp Cloud API over native fetch.
+ */
+const whatsAppProviderModeSchema = z.enum(["mock", "meta"]);
+
+const whatsAppApiVersionSchema = z
+  .string()
+  .regex(
+    /^v\d+\.\d+$/,
+    "WHATSAPP_API_VERSION must match v<major>.<minor> (e.g. v21.0)."
+  );
+
+export type WhatsAppProviderMode = z.infer<typeof whatsAppProviderModeSchema>;
+
+export interface WhatsAppProviderEnv {
+  mode: WhatsAppProviderMode;
+  apiVersion: string;
+  accessToken: string | null;
+}
+
+export interface WhatsAppWebhookEnv {
+  appSecret: string;
+  verifyToken: string;
+}
+
+export interface InngestEnv {
+  eventKey: string | null;
+  signingKey: string | null;
+}
+
+/**
  * Full server environment schema for the scaffold phase.
  *
  * Future features will extend this schema with their own variables
@@ -69,6 +101,9 @@ export type NodeEnv = z.infer<typeof nodeEnvSchema>;
 let cachedEnv: ServerEnv | null = null;
 let cachedTombstoneSecret: string | null = null;
 let cachedAuthEnv: AuthEnv | null = null;
+let cachedWhatsAppProviderEnv: WhatsAppProviderEnv | null = null;
+let cachedWhatsAppWebhookEnv: WhatsAppWebhookEnv | null = null;
+let cachedInngestEnv: InngestEnv | null = null;
 
 /**
  * Lazily reads and validates server environment variables on first use.
@@ -179,6 +214,122 @@ export function getAuthEnv(): AuthEnv {
 }
 
 /**
+ * Lazily reads and validates outbound WhatsApp provider configuration.
+ *
+ * Defaults to `mock` mode in development and test so local runs never need
+ * live Meta credentials. When `WHATSAPP_PROVIDER_MODE=meta`, requires a
+ * non-empty `WHATSAPP_ACCESS_TOKEN`.
+ */
+export function getWhatsAppProviderEnv(): WhatsAppProviderEnv {
+  if (cachedWhatsAppProviderEnv) {
+    return cachedWhatsAppProviderEnv;
+  }
+
+  const rawMode = process.env.WHATSAPP_PROVIDER_MODE ?? "mock";
+  const parsedMode = whatsAppProviderModeSchema.safeParse(rawMode);
+  if (!parsedMode.success) {
+    throw new EnvError('Invalid WHATSAPP_PROVIDER_MODE (must be "mock" or "meta").');
+  }
+
+  const rawApiVersion = process.env.WHATSAPP_API_VERSION ?? "v21.0";
+  const parsedApiVersion = whatsAppApiVersionSchema.safeParse(rawApiVersion);
+  if (!parsedApiVersion.success) {
+    throw new EnvError(
+      "Invalid WHATSAPP_API_VERSION (must match v<major>.<minor>, e.g. v21.0)."
+    );
+  }
+
+  const rawAccessToken = process.env.WHATSAPP_ACCESS_TOKEN?.trim() ?? "";
+  if (parsedMode.data === "meta" && rawAccessToken.length === 0) {
+    throw new EnvError(
+      "WHATSAPP_ACCESS_TOKEN is required when WHATSAPP_PROVIDER_MODE is set to meta."
+    );
+  }
+
+  cachedWhatsAppProviderEnv = {
+    mode: parsedMode.data,
+    apiVersion: parsedApiVersion.data,
+    accessToken: rawAccessToken.length > 0 ? rawAccessToken : null,
+  };
+
+  return cachedWhatsAppProviderEnv;
+}
+
+/**
+ * Lazily reads and validates Meta WhatsApp webhook secrets.
+ *
+ * Validated separately from provider credentials so webhook endpoints fail
+ * closed with `EnvError` (500) if `WHATSAPP_APP_SECRET` or
+ * `WHATSAPP_WEBHOOK_VERIFY_TOKEN` is missing.
+ */
+export function getWhatsAppWebhookEnv(): WhatsAppWebhookEnv {
+  if (cachedWhatsAppWebhookEnv) {
+    return cachedWhatsAppWebhookEnv;
+  }
+
+  const appSecret = process.env.WHATSAPP_APP_SECRET?.trim() ?? "";
+  const verifyToken = process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN?.trim() ?? "";
+
+  const missing: string[] = [];
+  if (appSecret.length === 0) {
+    missing.push("WHATSAPP_APP_SECRET");
+  }
+  if (verifyToken.length === 0) {
+    missing.push("WHATSAPP_WEBHOOK_VERIFY_TOKEN");
+  }
+
+  if (missing.length > 0) {
+    throw new EnvError(
+      `Invalid or missing WhatsApp webhook environment variables: ${missing.join(", ")}`
+    );
+  }
+
+  cachedWhatsAppWebhookEnv = {
+    appSecret,
+    verifyToken,
+  };
+
+  return cachedWhatsAppWebhookEnv;
+}
+
+/**
+ * Lazily reads and validates Inngest event and signing keys.
+ *
+ * Optional in development and test (where the local Inngest Dev Server runs
+ * unsigned); required in production so scheduled jobs and webhooks stay signed.
+ */
+export function getInngestEnv(): InngestEnv {
+  if (cachedInngestEnv) {
+    return cachedInngestEnv;
+  }
+
+  const eventKey = process.env.INNGEST_EVENT_KEY?.trim() || null;
+  const signingKey = process.env.INNGEST_SIGNING_KEY?.trim() || null;
+
+  if (getNodeEnv() === "production") {
+    const missing: string[] = [];
+    if (!eventKey) {
+      missing.push("INNGEST_EVENT_KEY");
+    }
+    if (!signingKey) {
+      missing.push("INNGEST_SIGNING_KEY");
+    }
+    if (missing.length > 0) {
+      throw new EnvError(
+        `Invalid or missing Inngest production environment variables: ${missing.join(", ")}`
+      );
+    }
+  }
+
+  cachedInngestEnv = {
+    eventKey,
+    signingKey,
+  };
+
+  return cachedInngestEnv;
+}
+
+/**
  * Clears the cached environment object. Useful in automated tests that
  * swap process.env values between test cases.
  */
@@ -186,4 +337,7 @@ export function resetServerEnvCache(): void {
   cachedEnv = null;
   cachedTombstoneSecret = null;
   cachedAuthEnv = null;
+  cachedWhatsAppProviderEnv = null;
+  cachedWhatsAppWebhookEnv = null;
+  cachedInngestEnv = null;
 }

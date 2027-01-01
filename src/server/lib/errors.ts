@@ -120,3 +120,20 @@ export class ConflictError extends AppError {
     });
   }
 }
+
+/**
+ * Thrown when a caller exceeds a rate limit or cooldown window (for example,
+ * manual WhatsApp reminder resend capped at once per appointment per hour).
+ */
+export class RateLimitError extends AppError {
+  public readonly retryAfterSeconds: number;
+
+  constructor(message: string, retryAfterSeconds: number) {
+    super({
+      code: "RATE_LIMITED",
+      message,
+      status: 429,
+    });
+    this.retryAfterSeconds = Math.max(1, Math.ceil(retryAfterSeconds));
+  }
+}

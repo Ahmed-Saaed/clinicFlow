@@ -9,7 +9,12 @@ import {
 } from "@/server/auth/permissions";
 import { getSystemDb } from "@/server/db/prisma";
 import type { ClinicRole, TenantContext } from "@/server/db/tenant";
-import { AppError, ForbiddenError, UnauthorizedError } from "@/server/lib/errors";
+import {
+  AppError,
+  ForbiddenError,
+  RateLimitError,
+  UnauthorizedError,
+} from "@/server/lib/errors";
 import { getOrCreateRequestId, jsonErrorResponse } from "@/server/lib/http";
 import { createRequestLogger } from "@/server/lib/logger";
 
@@ -308,11 +313,17 @@ export function withApiAuth<
       });
     } catch (error) {
       if (error instanceof AppError) {
+        const headers =
+          error instanceof RateLimitError
+            ? { "Retry-After": String(error.retryAfterSeconds) }
+            : undefined;
+
         return jsonErrorResponse({
           code: error.code,
           message: error.message,
           status: error.status,
           requestId,
+          headers,
         });
       }
 
