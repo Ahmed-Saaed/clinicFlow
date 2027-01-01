@@ -7,8 +7,27 @@ import {
   isValidPermission,
   resolveEffectivePermissions,
 } from "@/server/auth/permissions";
+import {
+  requirePermission,
+  requireRole,
+  type AuthContext,
+} from "@/server/auth/session";
 import { getAuthEnv, resetServerEnvCache } from "@/server/lib/env";
-import { EnvError } from "@/server/lib/errors";
+import {
+  ConflictError,
+  EnvError,
+  ForbiddenError,
+  NotFoundError,
+  UnauthorizedError,
+} from "@/server/lib/errors";
+import {
+  createStaffSchema,
+  formatWorkspaceContext,
+  listStaffQuerySchema,
+  switchWorkspaceSchema,
+  updateClinicSettingsSchema,
+  updateStaffSchema,
+} from "@/server/services/workspace.service";
 
 describe("canonical permission catalog and role matrix", () => {
   it("gives OWNER and OPERATOR every canonical permission by default", () => {
@@ -122,5 +141,151 @@ describe("lazy Better Auth environment validation", () => {
       "http://localhost:3000",
       "https://preview.clinicflow.example",
     ]);
+  });
+});
+
+function buildStubAuthContext(
+  role: "OWNER" | "DESK" | "OPERATOR",
+  extraPermissions: string[] = []
+): AuthContext {
+  return {
+    clinicId: "00000000-0000-4000-8000-000000000001",
+    userId: "00000000-0000-4000-8000-000000000011",
+    role,
+    sessionId: "00000000-0000-4000-8000-000000000099",
+    membershipId: "00000000-0000-4000-8000-000000000021",
+    effectivePermissions: resolveEffectivePermissions(role, extraPermissions),
+    user: {
+      id: "00000000-0000-4000-8000-000000000011",
+      email: "staff@clinicflow.test",
+      displayName: "Staff Member",
+      image: null,
+    },
+    activeClinic: {
+      id: "00000000-0000-4000-8000-000000000001",
+      name: "Test Clinic",
+      slug: "test-clinic",
+      defaultLocale: "AR",
+      timezone: "Africa/Cairo",
+      defaultCurrency: "EGP",
+      reminderSendHour: 18,
+      allowNegativeStock: false,
+      defaultLowStockThreshold: 5,
+      isDemo: false,
+    },
+    availableClinics: [
+      {
+        id: "00000000-0000-4000-8000-000000000001",
+        name: "Test Clinic",
+        slug: "test-clinic",
+        role,
+        isDemo: false,
+      },
+    ],
+  };
+}
+
+describe("server authorization guards and workspace serialization (AC-3, AC-4)", () => {
+  it("allows matching permissions and roles and throws ForbiddenError otherwise", () => {
+    const deskCtx = buildStubAuthContext("DESK");
+    expect(() => requirePermission(deskCtx, "appointments.read")).not.toThrow();
+    expect(() => requirePermission(deskCtx, "materials.price.read")).toThrow(
+      ForbiddenError
+    );
+    expect(() => requireRole(deskCtx, ["DESK"])).not.toThrow();
+    expect(() => requireRole(deskCtx, ["OWNER", "OPERATOR"])).toThrow(ForbiddenError);
+  });
+
+  it("serializes AuthContext into WorkspaceContextResponse with array permissions", () => {
+    const ctx = buildStubAuthContext("DESK", ["materials.price.read"]);
+    const dto = formatWorkspaceContext(ctx);
+
+    expect(dto.activeClinic.id).toBe(ctx.clinicId);
+    expect(dto.membership.role).toBe("DESK");
+    expect(dto.membership.effectivePermissions).toContain("materials.price.read");
+    expect(dto.membership.effectivePermissions).toContain("appointments.read");
+    expect(dto.availableClinics).toHaveLength(1);
+  });
+
+  it("exposes expected HTTP status codes on typed auth error classes", () => {
+    expect(new UnauthorizedError().status).toBe(401);
+    expect(new ForbiddenError().status).toBe(403);
+    expect(new NotFoundError().status).toBe(404);
+    expect(new ConflictError("conflict").status).toBe(409);
+  });
+});
+
+describe("workspace API Zod validation schemas (AC-5, AC-6)", () => {
+  it("validates switchWorkspaceSchema UUIDs", () => {
+    expect(
+      switchWorkspaceSchema.safeParse({
+        clinicId: "00000000-0000-4000-8000-000000000001",
+      }).success
+    ).toBe(true);
+    expect(switchWorkspaceSchema.safeParse({ clinicId: "not-a-uuid" }).success).toBe(
+      false
+    );
+  });
+
+  it("applies pagination bounds and boolean coercion in listStaffQuerySchema", () => {
+    const defaults = listStaffQuerySchema.parse({});
+    expect(defaults.limit).toBe(20);
+    expect(defaults.includeInactive).toBe(false);
+
+    const parsed = listStaffQuerySchema.parse({
+      limit: "50",
+      includeInactive: "true",
+    });
+    expect(parsed.limit).toBe(50);
+    expect(parsed.includeInactive).toBe(true);
+
+    expect(listStaffQuerySchema.safeParse({ limit: 51 }).success).toBe(false);
+    expect(listStaffQuerySchema.safeParse({ limit: 0 }).success).toBe(false);
+  });
+
+  it("enforces createStaffSchema email, name, role, and password length boundaries", () => {
+    expect(
+      createStaffSchema.safeParse({
+        email: "new@clinic.example",
+        displayName: "Mona Hassan",
+        role: "DESK",
+      }).success
+    ).toBe(true);
+
+    expect(
+      createStaffSchema.safeParse({
+        email: "new@clinic.example",
+        displayName: "Mona Hassan",
+        role: "DESK",
+        initialPassword: "short",
+      }).success
+    ).toBe(false);
+
+    expect(
+      createStaffSchema.safeParse({
+        email: "bad-email",
+        displayName: "Mona Hassan",
+        role: "DESK",
+      }).success
+    ).toBe(false);
+  });
+
+  it("rejects empty payloads in updateStaffSchema and updateClinicSettingsSchema", () => {
+    expect(updateStaffSchema.safeParse({}).success).toBe(false);
+    expect(updateStaffSchema.safeParse({ active: false }).success).toBe(true);
+
+    expect(updateClinicSettingsSchema.safeParse({}).success).toBe(false);
+    expect(updateClinicSettingsSchema.safeParse({ reminderSendHour: 24 }).success).toBe(
+      false
+    );
+    expect(
+      updateClinicSettingsSchema.safeParse({ defaultLowStockThreshold: -1 }).success
+    ).toBe(false);
+    expect(
+      updateClinicSettingsSchema.safeParse({
+        reminderSendHour: 18,
+        defaultLowStockThreshold: 0,
+      }).success
+    ).toBe(true);
   });
 });

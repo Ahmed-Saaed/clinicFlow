@@ -341,8 +341,8 @@ export async function listClinicStaff(
 
   let nextCursor: string | null = null;
   if (rows.length > options.limit) {
-    const extra = rows.pop();
-    nextCursor = extra?.id ?? null;
+    rows.pop();
+    nextCursor = rows[rows.length - 1]?.id ?? null;
   }
 
   return {

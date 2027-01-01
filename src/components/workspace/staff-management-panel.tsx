@@ -630,7 +630,11 @@ export function StaffManagementPanel({
                             disabled={isAdding}
                             className="size-3.5 accent-primary"
                           />
-                          <span>{tSettings(`permissions.${permission}`)}</span>
+                          <span>
+                            {tSettings(
+                              `permissions.${permission.replaceAll(".", "_")}`
+                            )}
+                          </span>
                         </label>
                       ))}
                     </div>
@@ -721,7 +725,11 @@ export function StaffManagementPanel({
                         disabled={isSavingEdit}
                         className="size-3.5 accent-primary"
                       />
-                      <span>{tSettings(`permissions.${permission}`)}</span>
+                      <span>
+                        {tSettings(
+                          `permissions.${permission.replaceAll(".", "_")}`
+                        )}
+                      </span>
                     </label>
                   ))}
                 </div>

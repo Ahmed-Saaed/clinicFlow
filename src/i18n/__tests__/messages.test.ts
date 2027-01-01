@@ -26,6 +26,7 @@ describe("i18n dictionaries and missing key formatting", () => {
 
     expect(arKeys).toEqual(enKeys);
     expect(Object.keys(arMessages).sort()).toEqual([
+      "appointments",
       "auth",
       "common",
       "designSystem",

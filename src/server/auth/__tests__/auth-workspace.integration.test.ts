@@ -424,4 +424,181 @@ describe("Authentication and clinic workspace integration (Spec 0004)", () => {
     });
     expect(sixthAttempt.status).toBe(429);
   });
+
+  it("blocks DISABLED users at sign-in and immediately revokes active sessions on disablement (AC-2, AC-3)", async () => {
+    const { cookie: ownerCookie } = await signInViaHandler({
+      email: clinicAEmail,
+      password: ownerPassword,
+    });
+
+    const tempEmail = `disabled.staff.${suffix}@clinicflow.test`;
+    const tempPassword = "TempStaffPassword!2026";
+    const createRes = await workspaceStaffPost(
+      new Request(`${BASE_URL}/api/workspace/staff`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: ownerCookie,
+        },
+        body: JSON.stringify({
+          email: tempEmail,
+          displayName: "Soon Disabled Staff",
+          role: "DESK",
+          initialPassword: tempPassword,
+        }),
+      })
+    );
+    expect(createRes.status).toBe(201);
+    const created = (await createRes.json()) as {
+      membership: { userId: string; membershipId: string };
+    };
+    createdUserIds.push(created.membership.userId);
+
+    const { response: signInRes, cookie: staffCookie } = await signInViaHandler({
+      email: tempEmail,
+      password: tempPassword,
+    });
+    expect(signInRes.status).toBe(200);
+
+    // Disable user account in DB -> existing session must fail immediately on next request.
+    await prisma.user.update({
+      where: { id: created.membership.userId },
+      data: { status: "DISABLED" },
+    });
+
+    const afterDisableRes = await workspaceContextGet(
+      new Request(`${BASE_URL}/api/workspace/context`, {
+        headers: { cookie: staffCookie },
+      })
+    );
+    expect(afterDisableRes.status).toBe(401);
+
+    // Disabled user attempting fresh sign-in gets generic 401 without enumeration.
+    const disabledSignIn = await signInViaHandler({
+      email: tempEmail,
+      password: tempPassword,
+    });
+    expect(disabledSignIn.response.status).toBe(401);
+  });
+
+  it("supports multi-clinic workspace switching, cursor pagination, duplicate conflict, and OPERATOR role guard (AC-4, AC-5, AC-6, AC-7)", async () => {
+    const { cookie: ownerBCookie } = await signInViaHandler({
+      email: clinicBEmail,
+      password: ownerPassword,
+    });
+
+    // Attach existing Clinic A owner to Clinic B as DESK.
+    const attachRes = await workspaceStaffPost(
+      new Request(`${BASE_URL}/api/workspace/staff`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: ownerBCookie,
+        },
+        body: JSON.stringify({
+          email: clinicAEmail,
+          displayName: "Dr. Owner A",
+          role: "DESK",
+          permissions: ["materials.price.read"],
+        }),
+      })
+    );
+    expect(attachRes.status).toBe(201);
+    const attached = (await attachRes.json()) as {
+      membership: { membershipId: string; effectivePermissions: string[] };
+      generatedPassword?: string;
+    };
+    expect(attached.generatedPassword).toBeUndefined();
+    expect(attached.membership.effectivePermissions).toContain("materials.price.read");
+
+    // Duplicate attachment in same clinic returns 409.
+    const duplicateRes = await workspaceStaffPost(
+      new Request(`${BASE_URL}/api/workspace/staff`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: ownerBCookie,
+        },
+        body: JSON.stringify({
+          email: clinicAEmail,
+          displayName: "Dr. Owner A",
+          role: "DESK",
+        }),
+      })
+    );
+    expect(duplicateRes.status).toBe(409);
+
+    // Non-OPERATOR owner cannot assign OPERATOR role (403).
+    const operatorRoleRes = await workspaceStaffPost(
+      new Request(`${BASE_URL}/api/workspace/staff`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: ownerBCookie,
+        },
+        body: JSON.stringify({
+          email: `op.${suffix}@clinicflow.test`,
+          displayName: "Not Allowed Operator",
+          role: "OPERATOR",
+        }),
+      })
+    );
+    expect(operatorRoleRes.status).toBe(403);
+
+    // Cursor pagination on Clinic B staff (at least 2 members now: Owner B + Owner A).
+    const page1Res = await workspaceStaffGet(
+      new Request(`${BASE_URL}/api/workspace/staff?limit=1&includeInactive=true`, {
+        headers: { cookie: ownerBCookie },
+      })
+    );
+    expect(page1Res.status).toBe(200);
+    const page1 = (await page1Res.json()) as {
+      items: Array<{ membershipId: string }>;
+      nextCursor: string | null;
+    };
+    expect(page1.items).toHaveLength(1);
+    expect(page1.nextCursor).toBeTruthy();
+
+    const page2Res = await workspaceStaffGet(
+      new Request(
+        `${BASE_URL}/api/workspace/staff?limit=1&includeInactive=true&cursor=${page1.nextCursor}`,
+        { headers: { cookie: ownerBCookie } }
+      )
+    );
+    expect(page2Res.status).toBe(200);
+    const page2 = (await page2Res.json()) as {
+      items: Array<{ membershipId: string }>;
+    };
+    expect(page2.items).toHaveLength(1);
+    expect(page2.items[0]?.membershipId).not.toBe(page1.items[0]?.membershipId);
+
+    // Clinic A owner signs in and switches to Clinic B -> succeeds and logs workspace.switched.
+    const { cookie: ownerACookie } = await signInViaHandler({
+      email: clinicAEmail,
+      password: ownerPassword,
+    });
+    const switchRes = await workspaceSwitchPost(
+      new Request(`${BASE_URL}/api/workspace/switch`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: ownerACookie,
+        },
+        body: JSON.stringify({ clinicId: clinicBId }),
+      })
+    );
+    expect(switchRes.status).toBe(200);
+    const switched = (await switchRes.json()) as {
+      activeClinic: { id: string };
+      membership: { role: string; effectivePermissions: string[] };
+    };
+    expect(switched.activeClinic.id).toBe(clinicBId);
+    expect(switched.membership.role).toBe("DESK");
+    expect(switched.membership.effectivePermissions).toContain("materials.price.read");
+
+    const switchLogs = await prisma.auditLog.findMany({
+      where: { clinicId: clinicBId, action: "workspace.switched" },
+    });
+    expect(switchLogs.length).toBeGreaterThanOrEqual(1);
+  });
 });

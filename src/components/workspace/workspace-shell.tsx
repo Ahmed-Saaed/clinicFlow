@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import {
   Building2,
+  CalendarClock,
   CalendarDays,
   Check,
   ChevronDown,
@@ -77,6 +78,14 @@ export function WorkspaceShell({
       icon: CalendarDays,
     },
   ];
+
+  if (permissionSet.has("appointments.read")) {
+    navItems.push({
+      href: "/appointments",
+      label: tNav("appointments"),
+      icon: CalendarClock,
+    });
+  }
 
   if (permissionSet.has("clinic.settings.write") || permissionSet.has("staff.read")) {
     navItems.push({

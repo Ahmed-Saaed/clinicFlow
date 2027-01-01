@@ -1,0 +1,9 @@
+{
+  "tool": "vitest",
+  "gate": null,
+  "additionalTools": [],
+  "e2eTool": "playwright",
+  "testDir": "beside source and e2e/",
+  "filePattern": "*.test.ts / *.spec.ts",
+  "packageManager": "pnpm"
+}

@@ -54,8 +54,8 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 3 | Data model | Foundation | done |
 | 4 | Design system & UI foundation | Foundation | done |
 | 5 | Authentication & clinic workspace | Release 1 | in-progress |
-| 6 | Appointments & CSV import | Release 1 | planned |
-| 7 | WhatsApp reminders & webhook loop | Release 1 | planned |
+| 6 | Appointments & CSV import | Release 1 | in-progress |
+| 7 | WhatsApp reminders & webhook loop | Release 1 | in-progress |
 | 8 | Desk screen & reminder measurement | Release 1 | planned |
 | 9 | Public landing page & interactive sandbox demo | Release 2 | planned |
 | 10 | Materials, suppliers & stock ledger | Release 3 | planned |
@@ -115,8 +115,8 @@ Define the core database schema and constraints for clinics, users, memberships,
   - [x] Environment config, error classes, Cairo date helper, and E.164 phone plus HMAC tombstone helpers (AC-4, AC-6)
   - [x] Strict tenant scoped Prisma wrapper `getTenantDb(ctx)` and `getSystemDb()` (AC-2, AC-3)
   - [x] Idempotent demo clinic seed script and PostgreSQL integration tests (AC-1 through AC-8)
-- [x] Verify it (done): `/check verify data model`
-- [x] Test it (done): `/test data model`
+- [x] Verify it: `/check verify data model`
+- [x] Test it: `/test data model`
 
 ### 4. Design system & UI foundation · done
 spec [0003](../specs/0003-design-system-and-ui-foundation/index.md) · code in design.md, messages/, src/i18n/, src/lib/format/, src/components/, and src/app/[locale]/
@@ -164,11 +164,12 @@ Sign in staff members, attach them to their clinic workspace, and enforce Owner,
   - [x] Workspace service and APIs for clinic switching, staff management, last owner guard, settings, and audit logs (AC-4, AC-5, AC-6, AC-7)
   - [x] Bilingual sign in, workspace shell wiring, Owner settings UI, concierge provisioning CLI, demo credentials, and integration tests (AC-1 through AC-8)
 - [x] Verify it: `/check verify authentication & clinic workspace`
-- [ ] Test it: `/test authentication & clinic workspace`
+- [x] Test it: `/test authentication & clinic workspace`
 - [ ] Review it (fresh model): `/check review authentication & clinic workspace`
-- [ ] Document it: `/document authentication & clinic workspace`
+- [x] Document it: `/document authentication & clinic workspace`
 
-### 6. Appointments & CSV import · planned
+### 6. Appointments & CSV import · in-progress
+code in src/server/lib/csv.ts, src/server/lib/time.ts, src/server/services/appointment.service.ts, src/app/api/appointments/, src/app/api/doctors/, src/components/appointments/, and src/app/[locale]/(workspace)/appointments/
 <!--
   NO SPEC NEEDED HERE:
   Once the Data model and Design system specs exist, appointment CRUD and CSV import follow decided patterns.
@@ -177,9 +178,12 @@ Sign in staff members, attach them to their clinic workspace, and enforce Owner,
 -->
 Create, edit, cancel, and list clinic appointments, and import appointment batches from CSV with preview, E.164 phone normalization, and duplicate protection.
 **Done when:** staff can add or update appointments manually, importing a 20 row CSV creates 20 rows, re importing the same file creates zero duplicates, and all times display in `Africa/Cairo`.
-- [ ] Build it: `/develop appointments & CSV import`
+- [x] Build it: `/develop appointments & CSV import`
+- [ ] Verify it: `/check verify appointments & CSV import`
+- [x] Test it: `/test appointments & CSV import`
 
-### 7. WhatsApp reminders & webhook loop · planned · needs a decision · GA
+### 7. WhatsApp reminders & webhook loop · in-progress · GA
+spec [0005](../specs/0005-whatsapp-reminders-and-webhook-loop/index.md)
 <!--
   WHY THIS NEEDS A SPEC AND GA TAG:
   This is the heart of ClinicFlow and touches external messaging, security, and patient consent.
@@ -189,7 +193,16 @@ Create, edit, cancel, and list clinic appointments, and import appointment batch
 -->
 Send scheduled WhatsApp reminders using clinic approved templates, verify signed inbound webhooks, match confirm and cancel replies by provider message id, enforce STOP opt outs before every send, and capture unhandled text replies.
 **Done when:** running the reminder job twice sends once and skips duplicates, unsigned webhooks return 401, duplicate webhook deliveries store one event, confirm and cancel update appointments within 5 seconds, STOP blocks future sends, and failed sends retry cleanly then surface error codes.
-- [ ] Design it (spec): `/architect whatsapp reminders & webhook loop`
+- [x] Design it (spec): `/architect whatsapp reminders & webhook loop`
+- [ ] Build it: `/develop whatsapp reminders & webhook loop`
+  - [ ] Lazy WhatsApp and Inngest env, `RateLimitError`, Pino redaction, versioned AR/EN templates, STOP normalizer, and Mock plus Meta provider adapters (AC-3, AC-5, AC-7, AC-8)
+  - [ ] Reminder service eligibility, idempotent creation, atomic retries, failure notifications, and hourly Cairo Inngest cron plus send worker (AC-1, AC-2, AC-3, AC-4)
+  - [ ] Signed Meta GET/POST webhook with per event deduplication, strict `context.id` confirm and cancel, STOP opt out, free text capture, and monotonic status updates (AC-5, AC-6, AC-7)
+  - [ ] Authenticated staff reminder list, template preview, hourly rate limited manual resend APIs, and Vitest integration test suite (AC-1 through AC-8)
+- [ ] Verify it: `/check verify whatsapp reminders & webhook loop`
+- [ ] Test it: `/test whatsapp reminders & webhook loop`
+- [ ] Review it (fresh model): `/check review whatsapp reminders & webhook loop`
+- [ ] Document it: `/document whatsapp reminders & webhook loop`
 
 ### 8. Desk screen & reminder measurement · planned · needs a decision
 <!--
