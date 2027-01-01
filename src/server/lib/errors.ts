@@ -64,3 +64,59 @@ export class EnvError extends AppError {
     });
   }
 }
+
+/**
+ * Thrown when a request lacks a valid authenticated session or belongs to
+ * a disabled user account.
+ */
+export class UnauthorizedError extends AppError {
+  constructor(message = "Authentication required.") {
+    super({
+      code: "UNAUTHORIZED",
+      message,
+      status: 401,
+    });
+  }
+}
+
+/**
+ * Thrown when an authenticated user lacks the required clinic membership,
+ * role, or permission to perform the requested action.
+ */
+export class ForbiddenError extends AppError {
+  constructor(message = "You do not have permission to perform this action.") {
+    super({
+      code: "FORBIDDEN",
+      message,
+      status: 403,
+    });
+  }
+}
+
+/**
+ * Thrown when a requested clinic-scoped resource does not exist (or belongs
+ * to a different clinic and must not be disclosed).
+ */
+export class NotFoundError extends AppError {
+  constructor(message = "Requested resource was not found.") {
+    super({
+      code: "NOT_FOUND",
+      message,
+      status: 404,
+    });
+  }
+}
+
+/**
+ * Thrown when a mutation violates a business invariant or uniqueness rule
+ * (for example, deactivating the last active clinic Owner or self-deactivating).
+ */
+export class ConflictError extends AppError {
+  constructor(message: string) {
+    super({
+      code: "CONFLICT",
+      message,
+      status: 409,
+    });
+  }
+}

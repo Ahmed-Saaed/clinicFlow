@@ -1,8 +1,15 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PrismaClient } from "@prisma/client";
+import { hashPassword } from "better-auth/crypto";
 import { hashPhoneForTombstone } from "../src/server/lib/phone";
 import { toClinicLocalDate } from "../src/server/lib/time";
+
+/**
+ * Default password for local/test demo accounts when `DEMO_USER_PASSWORD` is
+ * not set. Blocked in production by `assertSeedAllowed()`.
+ */
+export const DEFAULT_DEMO_PASSWORD = "ClinicFlowDemo!2026";
 
 /**
  * Deterministic UUIDs for the fictional ClinicFlow sandbox demo clinic.
@@ -15,6 +22,8 @@ export const DEMO_IDS = {
   clinic: "00000000-0000-4000-8000-000000000001",
   ownerUser: "00000000-0000-4000-8000-000000000011",
   deskUser: "00000000-0000-4000-8000-000000000012",
+  ownerAccount: "00000000-0000-4000-8000-000000000015",
+  deskAccount: "00000000-0000-4000-8000-000000000016",
   ownerMembership: "00000000-0000-4000-8000-000000000021",
   deskMembership: "00000000-0000-4000-8000-000000000022",
   auditSeed: "00000000-0000-4000-8000-000000000031",
@@ -150,13 +159,52 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
     }),
   ]);
 
-  // Tier 1: Clinic staff memberships.
+  // Tier 1: Credential accounts and clinic staff memberships.
+  const demoPassword = process.env.DEMO_USER_PASSWORD?.trim() || DEFAULT_DEMO_PASSWORD;
+  const demoPasswordHash = await hashPassword(demoPassword);
+
   await Promise.all([
+    prisma.account.upsert({
+      where: {
+        providerId_accountId: {
+          providerId: "credential",
+          accountId: DEMO_IDS.ownerUser,
+        },
+      },
+      update: {
+        password: demoPasswordHash,
+      },
+      create: {
+        id: DEMO_IDS.ownerAccount,
+        providerId: "credential",
+        accountId: DEMO_IDS.ownerUser,
+        userId: DEMO_IDS.ownerUser,
+        password: demoPasswordHash,
+      },
+    }),
+    prisma.account.upsert({
+      where: {
+        providerId_accountId: {
+          providerId: "credential",
+          accountId: DEMO_IDS.deskUser,
+        },
+      },
+      update: {
+        password: demoPasswordHash,
+      },
+      create: {
+        id: DEMO_IDS.deskAccount,
+        providerId: "credential",
+        accountId: DEMO_IDS.deskUser,
+        userId: DEMO_IDS.deskUser,
+        password: demoPasswordHash,
+      },
+    }),
     prisma.clinicMembership.upsert({
       where: { id: DEMO_IDS.ownerMembership },
       update: {
         role: "OWNER",
-        permissions: ["prices:read", "prices:write", "settings:write"],
+        permissions: [],
         active: true,
       },
       create: {
@@ -164,7 +212,7 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         clinicId: DEMO_IDS.clinic,
         userId: DEMO_IDS.ownerUser,
         role: "OWNER",
-        permissions: ["prices:read", "prices:write", "settings:write"],
+        permissions: [],
         active: true,
       },
     }),

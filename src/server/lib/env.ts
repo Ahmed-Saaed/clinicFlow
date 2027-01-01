@@ -27,10 +27,31 @@ const tombstoneHmacSecretSchema = z
   );
 
 /**
+ * Better Auth environment schema, validated lazily via `getAuthEnv()` so
+ * `next build` and health checks succeed without live auth secrets while
+ * auth endpoints fail loudly at runtime if misconfigured.
+ */
+const authEnvSchema = z.object({
+  BETTER_AUTH_SECRET: z
+    .string()
+    .min(32, "BETTER_AUTH_SECRET must be at least 32 characters."),
+  BETTER_AUTH_URL: z
+    .string()
+    .url("BETTER_AUTH_URL must be a valid absolute URL (e.g. http://localhost:3000)."),
+  BETTER_AUTH_TRUSTED_ORIGINS: z.string().optional(),
+});
+
+export interface AuthEnv {
+  secret: string;
+  baseURL: string;
+  trustedOrigins: string[];
+}
+
+/**
  * Full server environment schema for the scaffold phase.
  *
  * Future features will extend this schema with their own variables
- * (such as Better Auth secrets, WhatsApp credentials, or Inngest keys).
+ * (such as WhatsApp credentials or Inngest keys).
  */
 const serverEnvSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required to connect to PostgreSQL."),
@@ -47,6 +68,7 @@ export type NodeEnv = z.infer<typeof nodeEnvSchema>;
 // Cached validated environment so we only parse process.env once per process.
 let cachedEnv: ServerEnv | null = null;
 let cachedTombstoneSecret: string | null = null;
+let cachedAuthEnv: AuthEnv | null = null;
 
 /**
  * Lazily reads and validates server environment variables on first use.
@@ -116,10 +138,52 @@ export function getTombstoneHmacSecret(): string {
 }
 
 /**
+ * Lazily reads and validates Better Auth configuration (`BETTER_AUTH_SECRET`,
+ * `BETTER_AUTH_URL`, and optional comma-separated `BETTER_AUTH_TRUSTED_ORIGINS`).
+ *
+ * Always includes `BETTER_AUTH_URL` in `trustedOrigins` alongside any extra
+ * comma-separated origins so CSRF and origin validation stay strict.
+ */
+export function getAuthEnv(): AuthEnv {
+  if (cachedAuthEnv) {
+    return cachedAuthEnv;
+  }
+
+  const parsed = authEnvSchema.safeParse(process.env);
+  if (!parsed.success) {
+    const missingFields = parsed.error.issues
+      .map((issue) => issue.path.join(".") || "auth environment")
+      .join(", ");
+
+    throw new EnvError(
+      `Invalid or missing Better Auth environment variables: ${missingFields}`
+    );
+  }
+
+  const extraOrigins = (parsed.data.BETTER_AUTH_TRUSTED_ORIGINS ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0);
+
+  const trustedOrigins = Array.from(
+    new Set([parsed.data.BETTER_AUTH_URL, ...extraOrigins])
+  );
+
+  cachedAuthEnv = {
+    secret: parsed.data.BETTER_AUTH_SECRET,
+    baseURL: parsed.data.BETTER_AUTH_URL,
+    trustedOrigins,
+  };
+
+  return cachedAuthEnv;
+}
+
+/**
  * Clears the cached environment object. Useful in automated tests that
  * swap process.env values between test cases.
  */
 export function resetServerEnvCache(): void {
   cachedEnv = null;
   cachedTombstoneSecret = null;
+  cachedAuthEnv = null;
 }

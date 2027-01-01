@@ -53,7 +53,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 2 | Coding standards & tooling | Foundation | done |
 | 3 | Data model | Foundation | done |
 | 4 | Design system & UI foundation | Foundation | done |
-| 5 | Authentication & clinic workspace | Release 1 | planned |
+| 5 | Authentication & clinic workspace | Release 1 | in-progress |
 | 6 | Appointments & CSV import | Release 1 | planned |
 | 7 | WhatsApp reminders & webhook loop | Release 1 | planned |
 | 8 | Desk screen & reminder measurement | Release 1 | planned |
@@ -147,7 +147,8 @@ Establish the visual language, Arabic RTL and English LTR layout rules, logical 
   Nothing from materials, insurance, or recall is needed yet to prove real value.
 -->
 
-### 5. Authentication & clinic workspace · planned · needs a decision · GA
+### 5. Authentication & clinic workspace · in-progress · GA
+spec [0004](../specs/0004-authentication-and-clinic-workspace/index.md) · code in prisma/, scripts/provision-clinic.ts, src/server/auth/, src/server/services/workspace.service.ts, src/app/api/, src/components/, and src/app/[locale]/
 <!--
   WHY THIS IS TAGGED GA:
   Auth and tenant isolation protect real clinic and patient data.
@@ -156,7 +157,16 @@ Establish the visual language, Arabic RTL and English LTR layout rules, logical 
 -->
 Sign in staff members, attach them to their clinic workspace, and enforce Owner, Desk, and Operator permissions plus strict server side tenant isolation on every request.
 **Done when:** staff can sign in and sign out safely, every query derives `clinic_id` from authenticated membership rather than client input, cross clinic access is blocked, and role permissions are enforced on the server.
-- [ ] Design it (spec): `/architect authentication & clinic workspace`
+- [x] Design it (spec): `/architect authentication & clinic workspace`
+- [x] Build it: `/develop authentication & clinic workspace`
+  - [x] Better Auth Prisma migration, lazy auth env, secure cookies, database rate limits, and `/api/auth/[...all]` (AC-1, AC-2, AC-7)
+  - [x] Server side `AuthContext`, canonical permission matrix, and `withApiAuth` guards (AC-3, AC-4)
+  - [x] Workspace service and APIs for clinic switching, staff management, last owner guard, settings, and audit logs (AC-4, AC-5, AC-6, AC-7)
+  - [x] Bilingual sign in, workspace shell wiring, Owner settings UI, concierge provisioning CLI, demo credentials, and integration tests (AC-1 through AC-8)
+- [x] Verify it: `/check verify authentication & clinic workspace`
+- [ ] Test it: `/test authentication & clinic workspace`
+- [ ] Review it (fresh model): `/check review authentication & clinic workspace`
+- [ ] Document it: `/document authentication & clinic workspace`
 
 ### 6. Appointments & CSV import · planned
 <!--

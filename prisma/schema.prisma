@@ -185,6 +185,7 @@ model Clinic {
   updatedAt                 DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   memberships               ClinicMembership[]
+  activeSessions            Session[]
   auditLogs                 AuditLog[]
   patients                  Patient[]
   patientConsents           PatientConsent[]
@@ -219,8 +220,81 @@ model User {
   updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   memberships ClinicMembership[]
+  sessions    Session[]
+  accounts    Account[]
 
   @@map("users")
+}
+
+/// Better Auth server-side session stored in PostgreSQL.
+/// `activeClinicId` tracks which clinic workspace the staff member is currently operating in
+/// and is always validated against an active `ClinicMembership` on every request.
+model Session {
+  id             String   @id @default(uuid())
+  expiresAt      DateTime @map("expires_at") @db.Timestamptz(3)
+  token          String   @unique
+  ipAddress      String?  @map("ip_address")
+  userAgent      String?  @map("user_agent")
+  userId         String   @map("user_id")
+  activeClinicId String?  @map("active_clinic_id")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeClinic Clinic? @relation(fields: [activeClinicId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([activeClinicId])
+  @@map("sessions")
+}
+
+/// Better Auth authentication provider account linked to a User.
+/// For email/password staff accounts, `providerId = "credential"` and `password` holds
+/// Better Auth's scrypt password hash.
+model Account {
+  id                    String    @id @default(uuid())
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+/// Better Auth verification token table (email verification / future password reset).
+model Verification {
+  id         String   @id @default(uuid())
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+/// Better Auth database-backed rate limit counters so auth brute-force protection
+/// persists across serverless instances without Redis.
+model RateLimit {
+  id          String @id @default(uuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt @map("last_request")
+
+  @@map("rate_limits")
 }
 
 /// Links a User to a Clinic with a role and fine-grained permissions.

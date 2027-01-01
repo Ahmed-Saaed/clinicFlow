@@ -5,7 +5,7 @@
 - **Language / Runtime**: TypeScript (strict mode, `noUncheckedIndexedAccess`), Node 22 LTS
 - **Framework**: Next.js 16 (App Router + Route Handlers), React 19
 - **Database & ORM**: PostgreSQL 17 (Neon EMEA in cloud, Docker Compose locally), Prisma 6 (`DATABASE_URL` pooled, `DIRECT_URL` direct)
-- **Key dependencies**: Tailwind CSS 4, Zod 4, Pino (redacted JSON logs), `date-fns` + `@date-fns/tz`; Better Auth, Inngest, `next-intl`, and `shadcn/ui` arrive in their respective features
+- **Key dependencies**: Tailwind CSS 4, `shadcn/ui` (Radix UI), `next-intl`, `lucide-react`, `react-hook-form` + `@hookform/resolvers`, `sonner`, Zod 4, Pino (redacted JSON logs), `date-fns` + `@date-fns/tz`; Better Auth and Inngest arrive in their respective features
 - **Hosting**: Vercel (`fra1` EMEA)
 - **Package manager**: `pnpm` (pinned in `package.json`, Prisma build scripts allowed in `pnpm-workspace.yaml`)
 
@@ -61,6 +61,8 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title/index.md` (with `rationa
 - **Zero clinical data & tenant isolation**: ClinicFlow is an operations tool, never an EMR; every clinic record carries `clinic_id` derived from server session membership, never client input.
 - **Money, time, and privacy**: store money as integer EGP minor units (never floats), store timestamps in UTC and render in `Africa/Cairo`, and keep patient names, phones, and supplier quotes out of logs and error responses.
 - **Database access & schema discipline**: use `getTenantDb(ctx)` in `src/server/db/tenant.ts` for all clinic scoped queries (reserving `getSystemDb()` in `src/server/db/prisma.ts` for auth, webhook lookup, health checks, and seeds), use `toClinicLocalDate` for clinic calendar `DATE` columns and `normalizePhoneE164` / `hashPhoneForTombstone` (`TOMBSTONE_HMAC_SECRET`) for patient phones, and always evolve the schema via `prisma migrate` (never `prisma db push`) so custom SQL `CHECK` constraints and partial unique indexes stay intact.
+- **Design system**: build all UI to `design.md` (Clinical Calm Teal art direction, logical CSS rules, and bidi isolation); token values live in `src/app/globals.css`.
+- **Bilingual RTL/LTR & formatting**: use `src/i18n/navigation.ts` (`Link`, `useRouter`, `usePathname`) for internal links, keep `messages/ar.json` and `messages/en.json` key parity with loud `[MISSING: ...]` fallbacks, keep `src/proxy.ts` bypassing `/api/*`, and use pure browser safe helpers in `src/lib/format/` (`time.ts`, `money.ts`, `phone.ts`) for all displayed Cairo times, EGP amounts, and phone numbers.
 
 ## Agent skills
 
@@ -73,6 +75,10 @@ Stored in `docs/specs/`. Format: `docs/specs/NNNN-title/index.md` (with `rationa
 - [vercel-composition-patterns](.agents/skills/vercel-composition-patterns/): `vercel-labs/agent-skills`, scalable React component composition
 - [deploy-to-vercel](.agents/skills/deploy-to-vercel/): `vercel-labs/agent-skills`, Vercel preview and production deployments
 - [shadcn](.agents/skills/shadcn/): `shadcn-ui/ui`, accessible UI component setup and styling
+- [next-intl-app-router](.agents/skills/next-intl-app-router/): `liuchiawei/agent-skills`, Next.js App Router locale routing, proxy, and translations
+- [ask-sonner](.agents/skills/ask-sonner/): `emilkowalski/skills`, Sonner toast setup, styling, and troubleshooting
+- [react-hook-form](.agents/skills/react-hook-form/): `pproenca/dot-skills`, React Hook Form validation, controllers, and Zod resolver patterns
+- [web-design-guidelines](.agents/skills/web-design-guidelines/): `vercel-labs/agent-skills`, UI accessibility, UX, and design quality checks
 - [neon-postgres](C:/Users/Ahmed/.gemini/config/skills/neon-postgres/): `neondatabase/agent-skills`, Neon pooled vs direct connections, branching, and Postgres diagnostics
 
 MCP servers: Neon (connected), Vercel (recommended)
@@ -80,5 +86,24 @@ MCP servers: Neon (connected), Vercel (recommended)
 ## Context files
 
 <!-- Nested AGENTS.md files are listed here as they are created -->
+- [src/components/AGENTS.md](src/components/AGENTS.md): UI primitives, bilingual bidi components, and `ClinicShell` workspace layout
 
 _Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

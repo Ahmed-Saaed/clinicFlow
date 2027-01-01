@@ -1,6 +1,6 @@
 import NextLink from "next/link";
 import { use } from "react";
-import { Activity, ArrowRight, Palette } from "lucide-react";
+import { Activity, ArrowRight, LogIn, Palette } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { DirectionalIcon } from "@/components/shared/directional-icon";
@@ -68,12 +68,18 @@ export default function LocaleHomePage({ params }: LocaleHomePageProps) {
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap items-center gap-3">
+              <Button asChild>
+                <Link href="/sign-in">
+                  <LogIn data-icon="inline-start" aria-hidden="true" />
+                  {tCommon("signInLink")}
+                  <DirectionalIcon icon={ArrowRight} data-icon="inline-end" />
+                </Link>
+              </Button>
               {showDesignSystem ? (
-                <Button asChild>
+                <Button variant="outline" asChild>
                   <Link href="/design-system">
                     <Palette data-icon="inline-start" aria-hidden="true" />
                     {tCommon("designSystemLink")}
-                    <DirectionalIcon icon={ArrowRight} data-icon="inline-end" />
                   </Link>
                 </Button>
               ) : null}
