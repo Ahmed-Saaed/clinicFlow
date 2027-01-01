@@ -56,7 +56,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 5 | Authentication & clinic workspace | Release 1 | in-progress |
 | 6 | Appointments & CSV import | Release 1 | in-progress |
 | 7 | WhatsApp reminders & webhook loop | Release 1 | in-progress |
-| 8 | Desk screen & reminder measurement | Release 1 | planned |
+| 8 | Desk screen & reminder measurement | Release 1 | in-progress |
 | 9 | Public landing page & interactive sandbox demo | Release 2 | planned |
 | 10 | Materials, suppliers & stock ledger | Release 3 | planned |
 | 11 | Supplier price observations & alerts | Release 3 | planned |
@@ -199,12 +199,13 @@ Send scheduled WhatsApp reminders using clinic approved templates, verify signed
   - [x] Reminder service eligibility, idempotent creation, atomic retries, failure notifications, and hourly Cairo Inngest cron plus send worker (AC-1, AC-2, AC-3, AC-4)
   - [x] Signed Meta GET/POST webhook with per event deduplication, strict `context.id` confirm and cancel, STOP opt out, free text capture, and monotonic status updates (AC-5, AC-6, AC-7)
   - [x] Authenticated staff reminder list, template preview, hourly rate limited manual resend APIs, and Vitest integration test suite (AC-1 through AC-8)
-- [ ] Verify it: `/check verify whatsapp reminders & webhook loop`
-- [ ] Test it: `/test whatsapp reminders & webhook loop`
+- [x] Verify it: `/check verify whatsapp reminders & webhook loop`
+- [x] Test it: `/test whatsapp reminders & webhook loop`
 - [ ] Review it (fresh model): `/check review whatsapp reminders & webhook loop`
-- [ ] Document it: `/document whatsapp reminders & webhook loop`
+- [x] Document it: `/document whatsapp reminders & webhook loop`
 
-### 8. Desk screen & reminder measurement · planned · needs a decision
+### 8. Desk screen & reminder measurement · in-progress
+spec [0006](../specs/0006-desk-screen-and-reminder-measurement/index.md) · code in src/server/services/desk.service.ts, src/server/services/measurement.service.ts, src/app/api/desk/, src/app/api/measurement/, src/components/desk/, src/components/measurement/, src/app/[locale]/(workspace)/desk/, and src/app/[locale]/(workspace)/measurement/
 <!--
   WHY THIS MATTERS FOR SALES:
   The Desk screen is what receptionists keep open all day, and the Measurement screen is what proves
@@ -214,7 +215,14 @@ Send scheduled WhatsApp reminders using clinic approved templates, verify signed
 -->
 Give the desk a live daily view of today and tomorrow appointments with delivery status, a needs attention list for free text replies, rate limited manual resend, no show marking, and a measurement screen with CSV message log export.
 **Done when:** desk staff see live confirm, cancel, and failure statuses without reloading, free text replies appear verbatim in needs attention, manual resend is capped at once per appointment per hour, future no shows are refused, measurement totals match the message log, and both Arabic RTL and English LTR layouts pass visual review.
-- [ ] Design it (spec): `/architect desk screen & reminder measurement`
+- [x] Design it (spec): `/architect desk screen & reminder measurement`
+- [x] Build it: `/develop desk screen & reminder measurement`
+  - [x] Desk and needs attention service plus Route Handlers with embedded open queue and atomic resolve (AC-1, AC-3)
+  - [x] Live bilingual Desk UI with single 5 second visibility aware poll, quick status actions, and Reminder Drawer resend flow (AC-2, AC-3, AC-4, AC-5, AC-8)
+  - [x] Measurement service, reconciled cohort summary, paginated message log, and owner/auditor gated Excel safe CSV export (AC-6, AC-7)
+  - [x] Measurement UI, sidebar navigation, Arabic/English translations, and Vitest plus Playwright verification (AC-1 through AC-8)
+- [ ] Verify it: `/check verify desk screen & reminder measurement`
+- [ ] Test it: `/test desk screen & reminder measurement`
 
 ## Release 2: Portfolio showcase & sales demo
 

@@ -31,6 +31,7 @@ describe("i18n dictionaries and missing key formatting", () => {
       "common",
       "designSystem",
       "desk",
+      "measurement",
       "nav",
       "settings",
       "states",

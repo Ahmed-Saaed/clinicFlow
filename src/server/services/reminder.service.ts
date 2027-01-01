@@ -88,7 +88,7 @@ export interface ReminderPreviewResult {
   skipReason: ReminderSkipReason | null;
 }
 
-const MANUAL_RESEND_COOLDOWN_MS = 60 * 60 * 1000;
+export const MANUAL_RESEND_COOLDOWN_MS = 60 * 60 * 1000;
 
 const CLOSED_APPOINTMENT_STATUSES = new Set<AppointmentStatus>([
   "CANCELLED",

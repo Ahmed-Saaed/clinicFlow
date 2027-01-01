@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import {
+  BarChart3,
   Building2,
   CalendarClock,
   CalendarDays,
@@ -84,6 +85,14 @@ export function WorkspaceShell({
       href: "/appointments",
       label: tNav("appointments"),
       icon: CalendarClock,
+    });
+  }
+
+  if (permissionSet.has("appointments.reminders.read")) {
+    navItems.push({
+      href: "/measurement",
+      label: tNav("measurement"),
+      icon: BarChart3,
     });
   }
 
