@@ -57,7 +57,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 6 | Appointments & CSV import | Release 1 | in-progress |
 | 7 | WhatsApp reminders & webhook loop | Release 1 | in-progress |
 | 8 | Desk screen & reminder measurement | Release 1 | in-progress |
-| 9 | Public landing page & interactive sandbox demo | Release 2 | planned |
+| 9 | Public landing page & interactive sandbox demo | Release 2 | in-progress |
 | 10 | Materials, suppliers & stock ledger | Release 3 | planned |
 | 11 | Supplier price observations & alerts | Release 3 | planned |
 | 12 | Insurers, approval requests & chase list | Release 4 | planned |
@@ -221,7 +221,7 @@ Give the desk a live daily view of today and tomorrow appointments with delivery
   - [x] Live bilingual Desk UI with single 5 second visibility aware poll, quick status actions, and Reminder Drawer resend flow (AC-2, AC-3, AC-4, AC-5, AC-8)
   - [x] Measurement service, reconciled cohort summary, paginated message log, and owner/auditor gated Excel safe CSV export (AC-6, AC-7)
   - [x] Measurement UI, sidebar navigation, Arabic/English translations, and Vitest plus Playwright verification (AC-1 through AC-8)
-- [ ] Verify it: `/check verify desk screen & reminder measurement`
+- [x] Verify it: `/check verify desk screen & reminder measurement`
 - [ ] Test it: `/test desk screen & reminder measurement`
 
 ## Release 2: Portfolio showcase & sales demo
@@ -232,7 +232,8 @@ Give the desk a live daily view of today and tomorrow appointments with delivery
   to understand and test ClinicFlow in ten seconds without setting up WhatsApp credentials or touching real data.
 -->
 
-### 9. Public landing page & interactive sandbox demo · planned · needs a decision
+### 9. Public landing page & interactive sandbox demo · in-progress
+spec [0007](../specs/0007-public-landing-page-and-interactive-sandbox-demo/index.md)
 <!--
   WHY THIS COMES RIGHT AFTER RELEASE 1:
   Putting this in Release 2 lets you start pitching clinics and sharing your portfolio immediately
@@ -242,7 +243,14 @@ Give the desk a live daily view of today and tomorrow appointments with delivery
 -->
 Ship an Arabic and English public landing page with SEO metadata, privacy and terms pages, and a one click interactive sandbox demo preloaded with clearly labeled fictional clinic data and a role switcher.
 **Done when:** public pages render cleanly in Arabic RTL and English LTR with proper SEO metadata, visitors can launch the fictional demo clinic in one click and switch between Owner and Desk views, demo records never mix with real clinics, and zero real patient data exists anywhere.
-- [ ] Design it (spec): `/architect public landing page & interactive sandbox demo`
+- [x] Design it (spec): `/architect public landing page & interactive sandbox demo`
+- [ ] Build it: `/develop public landing page & interactive sandbox demo`
+  - [ ] Public/demo env config, relative Cairo demo seeding, atomic reset, mock only WhatsApp enforcement, and demo write guardrails (AC-6, AC-7)
+  - [ ] PostgreSQL rate limited `/api/demo/enter`, `/api/demo/switch-role`, and `/api/demo/reset` endpoints plus nightly Inngest reset cron (AC-4, AC-5, AC-6, AC-7)
+  - [ ] Bilingual `PublicShell`, 6 section landing page with live Desk preview card, Law 151 privacy and terms pages, SEO metadata, JSON LD, `next/og`, sitemap, and robots (AC-1, AC-2, AC-3)
+  - [ ] Persistent `WorkspaceShell` Demo Sandbox Banner with Owner/Desk role switcher, Reset Demo, Exit Demo, plus Vitest and Playwright verification (AC-1 through AC-8)
+- [ ] Verify it: `/check verify public landing page & interactive sandbox demo`
+- [ ] Test it: `/test public landing page & interactive sandbox demo`
 
 ## Release 3: Materials, stock & supplier price control
 

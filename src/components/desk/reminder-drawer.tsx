@@ -29,7 +29,7 @@ interface ReminderPreviewResponse {
   templateVersion: string;
   language: "AR" | "EN";
   bodyText: string;
-  buttons: Array<{ id: string; title: string }>;
+  buttons: Array<{ id: string; label: string }>;
   eligible: boolean;
   skipReason: string | null;
 }
@@ -417,7 +417,7 @@ export function ReminderDrawer({
                     <div className="flex flex-wrap gap-2 border-t border-border pt-2.5">
                       {preview.buttons.map((button) => (
                         <Badge key={button.id} variant="secondary">
-                          {button.title}
+                          {button.label}
                         </Badge>
                       ))}
                     </div>
