@@ -1,7 +1,7 @@
 # 0008. Materials, suppliers and stock ledger
 
 **Date**: 2027-01-02
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 
