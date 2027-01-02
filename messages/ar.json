@@ -693,5 +693,304 @@
     "toastResetSuccess": "تمت إعادة ضبط بيانات العرض التفاعلي بنجاح.",
     "toastResetRateLimited": "تمت إعادة ضبط العرض مؤخراً. يرجى المحاولة بعد دقائق قليلة.",
     "toastActionError": "تعذر تنفيذ العملية في العرض التفاعلي. يرجى المحاولة مرة أخرى."
+  },
+  "materials": {
+    "pageTitle": "المخزون والموردون",
+    "pageDescription": "تابع مستلزمات العيادة عبر سجل حركات غير قابل للتعديل، وأدر الموردين وتنبيهات انخفاض المخزون.",
+    "accessRestrictedDescription": "دورك الحالي لا يتضمن صلاحية عرض المخزون والمستلزمات. تواصل مع مالك العيادة لمنحك الصلاحية.",
+    "tabs": {
+      "catalogue": "المخزون والدليل",
+      "suppliers": "الموردون",
+      "alerts": "تنبيهات انخفاض المخزون"
+    },
+    "stats": {
+      "activeMaterials": "المواد النشطة",
+      "lowStockItems": "أقل من الحد الأدنى",
+      "negativeStockItems": "مخزون سالب",
+      "openAlerts": "تنبيهات مفتوحة"
+    },
+    "actions": {
+      "addMaterial": "إضافة مادة",
+      "editMaterial": "تعديل المادة",
+      "addSupplier": "إضافة مورد",
+      "editSupplier": "تعديل المورد",
+      "openLedger": "سجل الحركات",
+      "openPrices": "الأسعار",
+      "recordMovement": "تسجيل حركة",
+      "archive": "أرشفة",
+      "restore": "استعادة",
+      "delete": "حذف",
+      "refresh": "تحديث",
+      "previousPage": "السابق",
+      "nextPage": "التالي",
+      "clearFilters": "مسح الفلاتر"
+    },
+    "filters": {
+      "searchMaterialsPlaceholder": "ابحث باسم المادة أو التصنيف...",
+      "searchSuppliersPlaceholder": "ابحث باسم المورد...",
+      "allCategories": "كل التصنيفات",
+      "lowStockOnly": "المخزون المنخفض فقط",
+      "showArchived": "عرض المؤرشف"
+    },
+    "table": {
+      "material": "المادة",
+      "category": "التصنيف",
+      "unit": "الوحدة",
+      "onHand": "الرصيد الحالي",
+      "threshold": "الحد الأدنى",
+      "status": "الحالة",
+      "actions": "إجراءات",
+      "supplier": "المورد",
+      "phone": "الهاتف",
+      "notes": "ملاحظات",
+      "noCategory": "بدون تصنيف",
+      "noPhone": "بدون هاتف",
+      "noNotes": "—",
+      "clinicDefault": "افتراضي العيادة",
+      "pageSummary": "صفحة {page} من {totalPages} ({totalCount} إجمالي)"
+    },
+    "units": {
+      "PIECE": "قطعة",
+      "BOX": "علبة",
+      "ML": "مل",
+      "G": "جم"
+    },
+    "badges": {
+      "active": "نشط",
+      "archived": "مؤرشف",
+      "lowStock": "مخزون منخفض",
+      "negativeStock": "مخزون سالب",
+      "healthy": "متوفر",
+      "hasHistory": "له سجل"
+    },
+    "materialForm": {
+      "createTitle": "إضافة مادة للعيادة",
+      "editTitle": "تعديل بيانات المادة",
+      "description": "لا يتم تعديل كمية المخزون مباشرة. بعد إنشاء المادة، سجّل الإضافات أو الاستهلاك من سجل الحركات.",
+      "nameLabel": "اسم المادة",
+      "namePlaceholder": "مثال: قفازات فحص نتريل (مقاس وسط)",
+      "unitLabel": "وحدة القياس",
+      "categoryLabel": "التصنيف (اختياري)",
+      "categoryPlaceholder": "مثال: مستهلكات، تعقيم",
+      "thresholdLabel": "حد التنبيه المنخفض (اختياري)",
+      "thresholdPlaceholder": "اتركه فارغاً لاستخدام افتراضي العيادة ({defaultThreshold})",
+      "thresholdHelper": "يُرسل تنبيه عند انخفاض الرصيد عن هذا الرقم. تركه فارغاً يستخدم افتراضي العيادة ({defaultThreshold}).",
+      "saveCreate": "إنشاء المادة",
+      "saveEdit": "حفظ التعديلات",
+      "saving": "جاري الحفظ..."
+    },
+    "supplierForm": {
+      "createTitle": "إضافة مورد",
+      "editTitle": "تعديل بيانات المورد",
+      "description": "احفظ بيانات التواصل التشغيلية للموردين لتسهيل الشراء ومتابعة الأسعار لاحقاً.",
+      "nameLabel": "اسم المورد",
+      "namePlaceholder": "مثال: شركة الدلتا للمستلزمات الطبية",
+      "phoneLabel": "رقم الهاتف (اختياري)",
+      "phonePlaceholder": "+20 100 123 4567",
+      "notesLabel": "ملاحظات تشغيلية (اختياري)",
+      "notesPlaceholder": "أيام التوصيل أو الحد الأدنى للطلب أو مواعيد العمل",
+      "saveCreate": "إنشاء المورد",
+      "saveEdit": "حفظ التعديلات",
+      "saving": "جاري الحفظ..."
+    },
+    "ledger": {
+      "title": "سجل حركات المخزون",
+      "description": "كل تغيير في المخزون يُسجّل كسطر حركة غير قابل للتعديل مع اسم الموظف والسبب.",
+      "currentOnHand": "الرصيد الحالي",
+      "effectiveThreshold": "حد التنبيه المنخفض",
+      "negativeStockBlockedNote": "المخزون السالب محظور حسب إعدادات العيادة.",
+      "negativeStockAllowedNote": "المخزون السالب مسموح به ويُميّز تلقائياً بعلامة تنبيه.",
+      "archivedNotice": "هذه المادة مؤرشفة. قم باستعادتها أولاً لتسجيل حركات جديدة.",
+      "formTitle": "تسجيل حركة مخزون",
+      "movementTypeLabel": "نوع الحركة",
+      "quantityLabel": "الكمية",
+      "quantityCorrectionHint": "استخدم قيمة موجبة (+) للإضافة أو سالبة (-) للخصم.",
+      "quantityUnsignedHint": "أدخل عدداً موجباً؛ سيتم تطبيق الإشارة تلقائياً.",
+      "reasonLabel": "السبب",
+      "reasonPlaceholder": "مثال: توريد فاتورة #1042، استهلاك يومي، علبة تالفة",
+      "resultingPreview": "الرصيد بعد الحركة: {next}",
+      "submitMovement": "تسجيل الحركة",
+      "submittingMovement": "جاري التسجيل...",
+      "historyTitle": "تاريخ الحركات",
+      "emptyHistoryTitle": "لا توجد حركات مخزون بعد",
+      "emptyHistoryDescription": "سجّل أول حركة شراء أو تسوية جرد لبدء سجل هذه المادة.",
+      "resultingLabel": "الرصيد بعد الحركة: {count}",
+      "recordedBy": "بواسطة {actor}",
+      "types": {
+        "PURCHASE_IN": "إضافة شراء (+)",
+        "USE_OUT": "صرف استهلاك (-)",
+        "WASTE": "تالف / هالك (-)",
+        "COUNT_CORRECTION": "تسوية جرد (+/-)"
+      }
+    },
+    "empty": {
+      "materialsTitle": "لا توجد مواد",
+      "materialsDescription": "أضف مستلزمات عيادتك لمتابعة حركات المخزون وتلقي تنبيهات الانخفاض.",
+      "suppliersTitle": "لا يوجد موردون",
+      "suppliersDescription": "أضف موردي العيادة للرجوع السريع إلى بيانات التواصل ومتابعة الأسعار."
+    },
+    "toasts": {
+      "materialCreated": "تمت إضافة المادة إلى الدليل.",
+      "materialUpdated": "تم تحديث بيانات المادة.",
+      "materialArchived": "تمت أرشفة المادة وإغلاق تنبيهات الانخفاض المفتوحة.",
+      "materialRestored": "تمت استعادة المادة إلى الدليل النشط.",
+      "materialDeleted": "تم حذف المادة.",
+      "supplierCreated": "تمت إضافة المورد.",
+      "supplierUpdated": "تم تحديث بيانات المورد.",
+      "supplierArchived": "تمت أرشفة المورد.",
+      "supplierRestored": "تمت استعادة المورد.",
+      "supplierDeleted": "تم حذف المورد.",
+      "movementRecorded": "تم تسجيل حركة المخزون بنجاح.",
+      "movementRecordedLowStock": "تم تسجيل حركة المخزون وإصدار تنبيه انخفاض.",
+      "loadError": "تعذر تحميل بيانات المخزون. يرجى المحاولة مرة أخرى.",
+      "actionError": "تعذر إتمام الإجراء. يرجى المحاولة مرة أخرى."
+    },
+    "prices": {
+      "drawerTitle": "أسعار الموردين",
+      "drawerSubtitle": "سجل أسعار الموردين الموثق بتاريخ الملاحظة والمرجع.",
+      "noMarketAverageNotice": "يعرض أسعار عيادتك المسجلة لكل مورد على حدة فقط، دون أي متوسطات سوقية أو مقارنة بين الموردين.",
+      "latestBySupplierTitle": "آخر سعر لكل مورد",
+      "historyTitle": "سجل الأسعار ({count})",
+      "allSuppliers": "كل الموردين",
+      "emptyTitle": "لا توجد ملاحظات أسعار بعد",
+      "emptyDescription": "سجّل فاتورة أو عرض سعر أو إيصال من مورد لبدء متابعة تغيرات سعر هذه المادة.",
+      "recordedBy": "سُجل بواسطة {name}",
+      "priorDeltaLabel": "الفرق عن السابق:",
+      "firstObservation": "أول سعر مسجل لهذا المورد",
+      "perUnit": "لكل {unit}",
+      "perQuantityUnit": "لكل {quantity} {unit}",
+      "age": {
+        "today": "اليوم",
+        "yesterday": "أمس",
+        "daysAgo": "منذ {count} يوم"
+      },
+      "sourceTypes": {
+        "INVOICE": "فاتورة",
+        "QUOTE": "عرض سعر",
+        "RECEIPT": "إيصال",
+        "OTHER": "أخرى"
+      },
+      "delta": {
+        "baseline": "سعر أساس",
+        "percentUnavailable": "النسبة غير متاحة (السابق 0)"
+      },
+      "actions": {
+        "recordPrice": "تسجيل سعر",
+        "saveObservation": "حفظ السعر"
+      },
+      "form": {
+        "title": "ملاحظة سعر جديدة من مورد",
+        "supplierLabel": "المورد",
+        "supplierPlaceholder": "اختر المورد",
+        "amountLabel": "المبلغ والعملة",
+        "currencyLabel": "العملة",
+        "quantityLabel": "الكمية المُسعّرة",
+        "unitPricedLabel": "الوحدة المُسعّرة",
+        "unitPricedPlaceholder": "مثال: علبة 100 قطعة",
+        "observedAtLabel": "تاريخ الملاحظة",
+        "sourceTypeLabel": "نوع المصدر",
+        "sourceReferenceLabel": "مرجع المصدر",
+        "sourceReferencePlaceholder": "مثال: INV-2027-014",
+        "sourceReferenceHint": "رقم الفاتورة أو عرض السعر أو الإيصال (إلزامي).",
+        "notesLabel": "ملاحظات (اختياري)",
+        "notesPlaceholder": "ملاحظة اختيارية عن العبوة أو التوريد"
+      },
+      "validation": {
+        "supplier": "يرجى اختيار المورد.",
+        "amount": "أدخل مبلغاً صحيحاً غير سالب (بحد أقصى خانتين عشريتين).",
+        "quantity": "يجب أن تكون الكمية المُسعّرة أكبر من صفر.",
+        "unitPriced": "الوحدة المُسعّرة مطلوبة.",
+        "observedAt": "تاريخ الملاحظة مطلوب وبصيغة صحيحة.",
+        "sourceReference": "مرجع المصدر مطلوب."
+      },
+      "toasts": {
+        "recorded": "تم تسجيل ملاحظة السعر.",
+        "recordedWithAlert": "تم تسجيل السعر وإصدار تنبيه بتغير السعر.",
+        "deduplicated": "ملاحظة السعر نفسها مسجلة بالفعل."
+      },
+      "errors": {
+        "loadFailed": "تعذر تحميل أسعار الموردين.",
+        "saveFailed": "تعذر حفظ ملاحظة السعر."
+      }
+    },
+    "priceRules": {
+      "title": "قواعد تنبيه تغير الأسعار",
+      "description": "تنبيه المخولين عند تغير سعر المورد بنسبة تساوي أو تتجاوز الحد المحدد لنفس المادة والعملة.",
+      "clinicDefaultTitle": "القاعدة الافتراضية للعيادة",
+      "overridesTitle": "استثناءات حسب المادة",
+      "noOverrides": "لا توجد استثناءات مخصصة. جميع المواد تتبع القاعدة الافتراضية للعيادة.",
+      "directionLabel": "الاتجاه",
+      "thresholdLabel": "نسبة التنبيه (%)",
+      "statusLabel": "الحالة",
+      "materialLabel": "المادة",
+      "materialPlaceholder": "اختر المادة",
+      "enabled": "مفعّلة",
+      "disabled": "معطّلة",
+      "notConfigured": "غير مهيأة",
+      "saveDefault": "حفظ القاعدة الافتراضية",
+      "addOverride": "حفظ الاستثناء",
+      "deleteOverride": "حذف الاستثناء",
+      "directions": {
+        "INCREASE": "زيادة",
+        "DECREASE": "انخفاض",
+        "BOTH": "زيادة أو انخفاض"
+      },
+      "validation": {
+        "material": "اختر المادة أولاً.",
+        "threshold": "أدخل نسبة مئوية أكبر من صفر."
+      },
+      "toasts": {
+        "saved": "تم حفظ القاعدة الافتراضية لتنبيهات الأسعار.",
+        "overrideSaved": "تم حفظ استثناء تنبيه السعر للمادة.",
+        "deleted": "تم حذف قاعدة تنبيه السعر."
+      },
+      "errors": {
+        "loadFailed": "تعذر تحميل قواعد تنبيه الأسعار.",
+        "saveFailed": "تعذر حفظ قاعدة تنبيه السعر.",
+        "deleteFailed": "تعذر حذف قاعدة تنبيه السعر."
+      }
+    }
+  },
+  "notifications": {
+    "bellLabel": "التنبيهات",
+    "title": "التنبيهات",
+    "emptyTitle": "لا توجد تنبيهات جديدة",
+    "emptyDescription": "لا توجد تنبيهات مطابقة للفلتر الحالي.",
+    "viewAllAlerts": "فتح تبويب التنبيهات",
+    "unreadBadge": "{count} غير مقروء",
+    "openLowStockBadge": "{count} تنبيه انخفاض مفتوح",
+    "filters": {
+      "all": "كل الحالات",
+      "OPEN": "مفتوح",
+      "ACKNOWLEDGED": "تم الإقرار",
+      "RESOLVED": "مغلق"
+    },
+    "types": {
+      "LOW_STOCK": "مخزون منخفض",
+      "LOW_STOCK_ESCALATION": "تصعيد بعد ٧ أيام",
+      "PRICE_CHANGE": "تغيير سعر",
+      "REMINDER_FAILURE": "فشل تذكير",
+      "APPROVAL_OVERDUE": "تأخر موافقة"
+    },
+    "statuses": {
+      "OPEN": "مفتوح",
+      "ACKNOWLEDGED": "تم الإقرار",
+      "RESOLVED": "مغلق"
+    },
+    "actions": {
+      "markRead": "تحديد كمقروء",
+      "acknowledge": "إقرار التنبيه"
+    },
+    "summary": {
+      "stockLevel": "الرصيد: {onHand} (الحد الأدنى: {threshold})",
+      "digestItems": "{count} مواد حالياً أقل من الحد الأدنى",
+      "priceChange": "{supplier}: {percent} مقارنة بالسعر السابق",
+      "escalatedNote": "بدون إقرار لأكثر من ٧ أيام"
+    },
+    "toasts": {
+      "markedRead": "تم تحديد التنبيه كمقروء.",
+      "acknowledged": "تم إقرار تنبيه انخفاض المخزون.",
+      "actionError": "تعذر تحديث التنبيه. يرجى المحاولة مرة أخرى."
+    }
   }
 }

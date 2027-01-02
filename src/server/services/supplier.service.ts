@@ -270,6 +270,7 @@ export async function createSupplier(
     const created = await db.$transaction(async (tx) => {
       const supplier = await tx.supplier.create({
         data: {
+          clinicId: ctx.clinicId,
           name: input.name,
           phoneE164,
           notes: input.notes ?? null,
@@ -278,6 +279,7 @@ export async function createSupplier(
 
       await tx.auditLog.create({
         data: {
+          clinicId: ctx.clinicId,
           actorUserId: ctx.userId,
           actorSource: "MANUAL",
           action: "supplier.created",
@@ -368,6 +370,7 @@ export async function updateSupplier(
 
       await tx.auditLog.create({
         data: {
+          clinicId: ctx.clinicId,
           actorUserId: ctx.userId,
           actorSource: "MANUAL",
           action: "supplier.updated",
@@ -433,6 +436,7 @@ export async function deleteSupplier(
 
     await tx.auditLog.create({
       data: {
+        clinicId: ctx.clinicId,
         actorUserId: ctx.userId,
         actorSource: "MANUAL",
         action: "supplier.deleted",
@@ -479,6 +483,7 @@ export async function archiveSupplier(
     if (existing.archivedAt === null) {
       await tx.auditLog.create({
         data: {
+          clinicId: ctx.clinicId,
           actorUserId: ctx.userId,
           actorSource: "MANUAL",
           action: "supplier.archived",
@@ -546,6 +551,7 @@ export async function restoreSupplier(
       if (existing.archivedAt !== null) {
         await tx.auditLog.create({
           data: {
+            clinicId: ctx.clinicId,
             actorUserId: ctx.userId,
             actorSource: "MANUAL",
             action: "supplier.restored",

@@ -693,5 +693,304 @@
     "toastResetSuccess": "Demo sandbox data has been reset to a clean Today/Tomorrow baseline.",
     "toastResetRateLimited": "The demo was reset recently. Please wait a few minutes before resetting again.",
     "toastActionError": "Could not complete that sandbox action. Please try again."
+  },
+  "materials": {
+    "pageTitle": "Stock & Suppliers",
+    "pageDescription": "Track clinic consumables through an append-only stock ledger, manage suppliers, and resolve low-stock alerts.",
+    "accessRestrictedDescription": "Your clinic role does not include permission to view materials and stock. Contact a clinic owner if you need access.",
+    "tabs": {
+      "catalogue": "Stock & Catalogue",
+      "suppliers": "Suppliers",
+      "alerts": "Low-Stock Alerts"
+    },
+    "stats": {
+      "activeMaterials": "Active materials",
+      "lowStockItems": "Below threshold",
+      "negativeStockItems": "Negative stock",
+      "openAlerts": "Open alerts"
+    },
+    "actions": {
+      "addMaterial": "Add material",
+      "editMaterial": "Edit material",
+      "addSupplier": "Add supplier",
+      "editSupplier": "Edit supplier",
+      "openLedger": "Stock ledger",
+      "openPrices": "Prices",
+      "recordMovement": "Record movement",
+      "archive": "Archive",
+      "restore": "Restore",
+      "delete": "Delete",
+      "refresh": "Refresh",
+      "previousPage": "Previous",
+      "nextPage": "Next",
+      "clearFilters": "Clear filters"
+    },
+    "filters": {
+      "searchMaterialsPlaceholder": "Search materials or categories...",
+      "searchSuppliersPlaceholder": "Search suppliers...",
+      "allCategories": "All categories",
+      "lowStockOnly": "Low stock only",
+      "showArchived": "Show archived"
+    },
+    "table": {
+      "material": "Material",
+      "category": "Category",
+      "unit": "Unit",
+      "onHand": "On hand",
+      "threshold": "Threshold",
+      "status": "Status",
+      "actions": "Actions",
+      "supplier": "Supplier",
+      "phone": "Phone",
+      "notes": "Notes",
+      "noCategory": "Uncategorized",
+      "noPhone": "No phone",
+      "noNotes": "—",
+      "clinicDefault": "Clinic default",
+      "pageSummary": "Page {page} of {totalPages} ({totalCount} total)"
+    },
+    "units": {
+      "PIECE": "Piece",
+      "BOX": "Box",
+      "ML": "mL",
+      "G": "g"
+    },
+    "badges": {
+      "active": "Active",
+      "archived": "Archived",
+      "lowStock": "Low stock",
+      "negativeStock": "Negative stock",
+      "healthy": "Healthy",
+      "hasHistory": "Has history"
+    },
+    "materialForm": {
+      "createTitle": "Add clinic material",
+      "editTitle": "Edit material details",
+      "description": "Stock quantities are never edited directly. After creating a material, record stock additions or usage in its ledger.",
+      "nameLabel": "Material name",
+      "namePlaceholder": "e.g. Nitrile Examination Gloves (Medium)",
+      "unitLabel": "Unit of measure",
+      "categoryLabel": "Category (optional)",
+      "categoryPlaceholder": "e.g. Consumables, Sterilization",
+      "thresholdLabel": "Low-stock threshold (optional)",
+      "thresholdPlaceholder": "Leave blank to use clinic default ({defaultThreshold})",
+      "thresholdHelper": "Alert when on-hand stock drops below this number. Blank uses clinic default ({defaultThreshold}).",
+      "saveCreate": "Create material",
+      "saveEdit": "Save changes",
+      "saving": "Saving..."
+    },
+    "supplierForm": {
+      "createTitle": "Add supplier",
+      "editTitle": "Edit supplier",
+      "description": "Store operational supplier contact details for clinic purchasing and future price tracking.",
+      "nameLabel": "Supplier name",
+      "namePlaceholder": "e.g. Delta Medical Supplies",
+      "phoneLabel": "Phone number (optional)",
+      "phonePlaceholder": "+20 100 123 4567",
+      "notesLabel": "Operational notes (optional)",
+      "notesPlaceholder": "Delivery days, minimum order, or contact hours",
+      "saveCreate": "Create supplier",
+      "saveEdit": "Save changes",
+      "saving": "Saving..."
+    },
+    "ledger": {
+      "title": "Stock movement ledger",
+      "description": "Every stock change is recorded as an immutable movement row with actor and reason.",
+      "currentOnHand": "Current on hand",
+      "effectiveThreshold": "Low-stock threshold",
+      "negativeStockBlockedNote": "Negative stock is blocked by clinic settings.",
+      "negativeStockAllowedNote": "Negative stock is allowed and flagged automatically.",
+      "archivedNotice": "This material is archived. Restore it before recording new stock movements.",
+      "formTitle": "Record stock movement",
+      "movementTypeLabel": "Movement type",
+      "quantityLabel": "Quantity",
+      "quantityCorrectionHint": "Use positive (+) to add or negative (-) to subtract.",
+      "quantityUnsignedHint": "Enter a positive count; the sign is applied automatically.",
+      "reasonLabel": "Reason",
+      "reasonPlaceholder": "e.g. Invoice #1042 restock, daily clinic usage, damaged box",
+      "resultingPreview": "Resulting on hand: {next}",
+      "submitMovement": "Record movement",
+      "submittingMovement": "Recording...",
+      "historyTitle": "Movement history",
+      "emptyHistoryTitle": "No stock movements yet",
+      "emptyHistoryDescription": "Record the first purchase addition or count correction to start the ledger.",
+      "resultingLabel": "Resulting: {count}",
+      "recordedBy": "By {actor}",
+      "types": {
+        "PURCHASE_IN": "Purchase in (+)",
+        "USE_OUT": "Use out (-)",
+        "WASTE": "Waste (-)",
+        "COUNT_CORRECTION": "Count correction (+/-)"
+      }
+    },
+    "empty": {
+      "materialsTitle": "No materials found",
+      "materialsDescription": "Add your clinic's consumables to track stock movements and receive low-stock alerts.",
+      "suppliersTitle": "No suppliers found",
+      "suppliersDescription": "Add your clinic's suppliers so staff can quickly reference contact details and track prices."
+    },
+    "toasts": {
+      "materialCreated": "Material added to catalogue.",
+      "materialUpdated": "Material details updated.",
+      "materialArchived": "Material archived and open low-stock alerts resolved.",
+      "materialRestored": "Material restored to active catalogue.",
+      "materialDeleted": "Material deleted.",
+      "supplierCreated": "Supplier added.",
+      "supplierUpdated": "Supplier updated.",
+      "supplierArchived": "Supplier archived.",
+      "supplierRestored": "Supplier restored.",
+      "supplierDeleted": "Supplier deleted.",
+      "movementRecorded": "Stock movement recorded.",
+      "movementRecordedLowStock": "Stock movement recorded. Low-stock alert raised.",
+      "loadError": "Could not load stock data. Please try again.",
+      "actionError": "Action could not be completed. Please try again."
+    },
+    "prices": {
+      "drawerTitle": "Supplier prices",
+      "drawerSubtitle": "Append-only supplier price observations with observed dates and sources.",
+      "noMarketAverageNotice": "Showing your clinic's recorded observations per supplier only. No market prices or cross-supplier averages are computed.",
+      "latestBySupplierTitle": "Latest price per supplier",
+      "historyTitle": "Price history ({count})",
+      "allSuppliers": "All suppliers",
+      "emptyTitle": "No price observations yet",
+      "emptyDescription": "Record a supplier invoice, quote, or receipt to start tracking price changes for this material.",
+      "recordedBy": "Recorded by {name}",
+      "priorDeltaLabel": "Change vs prior:",
+      "firstObservation": "First observation for this supplier",
+      "perUnit": "per {unit}",
+      "perQuantityUnit": "per {quantity} {unit}",
+      "age": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "daysAgo": "{count}d ago"
+      },
+      "sourceTypes": {
+        "INVOICE": "Invoice",
+        "QUOTE": "Quote",
+        "RECEIPT": "Receipt",
+        "OTHER": "Other"
+      },
+      "delta": {
+        "baseline": "Baseline",
+        "percentUnavailable": "% N/A (prior 0)"
+      },
+      "actions": {
+        "recordPrice": "Record price",
+        "saveObservation": "Save observation"
+      },
+      "form": {
+        "title": "New supplier price observation",
+        "supplierLabel": "Supplier",
+        "supplierPlaceholder": "Select a supplier",
+        "amountLabel": "Price amount & currency",
+        "currencyLabel": "Currency",
+        "quantityLabel": "Quantity priced",
+        "unitPricedLabel": "Unit priced",
+        "unitPricedPlaceholder": "e.g. box of 100",
+        "observedAtLabel": "Observed date",
+        "sourceTypeLabel": "Source type",
+        "sourceReferenceLabel": "Source reference",
+        "sourceReferencePlaceholder": "e.g. INV-2027-014",
+        "sourceReferenceHint": "Required invoice number, quote number, or receipt reference.",
+        "notesLabel": "Notes (optional)",
+        "notesPlaceholder": "Optional packaging or delivery note"
+      },
+      "validation": {
+        "supplier": "Please select a supplier.",
+        "amount": "Enter a valid non-negative amount (up to 2 decimal places).",
+        "quantity": "Quantity priced must be greater than zero.",
+        "unitPriced": "Unit priced is required.",
+        "observedAt": "A valid observed date is required.",
+        "sourceReference": "Source reference is required."
+      },
+      "toasts": {
+        "recorded": "Price observation recorded.",
+        "recordedWithAlert": "Price observation recorded. Price-change alert raised.",
+        "deduplicated": "Identical price observation already recorded."
+      },
+      "errors": {
+        "loadFailed": "Could not load supplier prices.",
+        "saveFailed": "Could not save price observation."
+      }
+    },
+    "priceRules": {
+      "title": "Price-change alert rules",
+      "description": "Alert authorized staff when a supplier's price changes by at least the configured percentage for the same material and currency.",
+      "clinicDefaultTitle": "Clinic default rule",
+      "overridesTitle": "Per-material overrides",
+      "noOverrides": "No per-material overrides configured. All materials use the clinic default rule.",
+      "directionLabel": "Direction",
+      "thresholdLabel": "Threshold (%)",
+      "statusLabel": "Status",
+      "materialLabel": "Material",
+      "materialPlaceholder": "Select material",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "notConfigured": "Not configured",
+      "saveDefault": "Save default rule",
+      "addOverride": "Save override",
+      "deleteOverride": "Delete override",
+      "directions": {
+        "INCREASE": "Increase",
+        "DECREASE": "Decrease",
+        "BOTH": "Increase or decrease"
+      },
+      "validation": {
+        "material": "Select a material first.",
+        "threshold": "Enter a threshold percentage greater than 0."
+      },
+      "toasts": {
+        "saved": "Clinic default price alert rule saved.",
+        "overrideSaved": "Material price alert override saved.",
+        "deleted": "Price alert rule deleted."
+      },
+      "errors": {
+        "loadFailed": "Could not load price alert rules.",
+        "saveFailed": "Could not save price alert rule.",
+        "deleteFailed": "Could not delete price alert rule."
+      }
+    }
+  },
+  "notifications": {
+    "bellLabel": "Notifications",
+    "title": "Notifications",
+    "emptyTitle": "All caught up",
+    "emptyDescription": "No alerts match the current filter.",
+    "viewAllAlerts": "Open alerts tab",
+    "unreadBadge": "{count} unread",
+    "openLowStockBadge": "{count} open low-stock",
+    "filters": {
+      "all": "All statuses",
+      "OPEN": "Open",
+      "ACKNOWLEDGED": "Acknowledged",
+      "RESOLVED": "Resolved"
+    },
+    "types": {
+      "LOW_STOCK": "Low stock",
+      "LOW_STOCK_ESCALATION": "7-day escalation",
+      "PRICE_CHANGE": "Price change",
+      "REMINDER_FAILURE": "Reminder failure",
+      "APPROVAL_OVERDUE": "Approval overdue"
+    },
+    "statuses": {
+      "OPEN": "Open",
+      "ACKNOWLEDGED": "Acknowledged",
+      "RESOLVED": "Resolved"
+    },
+    "actions": {
+      "markRead": "Mark read",
+      "acknowledge": "Acknowledge"
+    },
+    "summary": {
+      "stockLevel": "On hand: {onHand} (threshold: {threshold})",
+      "digestItems": "{count} materials currently below threshold",
+      "priceChange": "{supplier}: {percent} vs prior price",
+      "escalatedNote": "Unacknowledged for 7+ days"
+    },
+    "toasts": {
+      "markedRead": "Notification marked as read.",
+      "acknowledged": "Low-stock alert acknowledged.",
+      "actionError": "Could not update notification. Please try again."
+    }
   }
 }

@@ -9,6 +9,7 @@ import {
   Check,
   ChevronDown,
   LogOut,
+  Package,
   Settings,
   UserCircle2,
 } from "lucide-react";
@@ -16,6 +17,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ClinicShell, type ClinicNavItem } from "@/components/layout/clinic-shell";
 import { DemoSandboxBanner } from "@/components/workspace/demo-sandbox-banner";
+import { NotificationBell } from "@/components/workspace/notification-bell";
 import { BidiIsolate } from "@/components/shared/bidi-isolate";
 import { DirectionalIcon } from "@/components/shared/directional-icon";
 import { Badge } from "@/components/ui/badge";
@@ -97,6 +99,14 @@ export function WorkspaceShell({
     });
   }
 
+  if (permissionSet.has("materials.read")) {
+    navItems.push({
+      href: "/materials",
+      label: tNav("materials"),
+      icon: Package,
+    });
+  }
+
   if (permissionSet.has("clinic.settings.write") || permissionSet.has("staff.read")) {
     navItems.push({
       href: "/settings",
@@ -157,6 +167,16 @@ export function WorkspaceShell({
         <Badge variant="secondary" className="hidden sm:inline-flex">
           {tWorkspace("demoBadge")}
         </Badge>
+      ) : null}
+
+      {permissionSet.has("notifications.read") ? (
+        <NotificationBell
+          canAcknowledge={
+            permissionSet.has("materials.alerts.manage") ||
+            permissionSet.has("notifications.manage")
+          }
+          canViewMaterials={permissionSet.has("materials.read")}
+        />
       ) : null}
 
       {availableClinics.length > 1 ? (

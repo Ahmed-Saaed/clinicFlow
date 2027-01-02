@@ -266,7 +266,9 @@ async function loadMaterialMetadataMaps(
   ]);
 
   for (const row of openAlerts) {
-    openAlertCountByMaterial.set(row.relatedEntityId, row._count._all);
+    if (row.relatedEntityId) {
+      openAlertCountByMaterial.set(row.relatedEntityId, row._count._all);
+    }
   }
 
   for (const row of movements) {
@@ -276,7 +278,9 @@ async function loadMaterialMetadataMaps(
     if (row._count._all > 0) hasHistoryByMaterial.set(row.materialId, true);
   }
   for (const row of alertRules) {
-    if (row._count._all > 0) hasHistoryByMaterial.set(row.materialId, true);
+    if (row.materialId && row._count._all > 0) {
+      hasHistoryByMaterial.set(row.materialId, true);
+    }
   }
 
   return { openAlertCountByMaterial, hasHistoryByMaterial };
@@ -457,6 +461,7 @@ export async function createMaterial(
     const created = await db.$transaction(async (tx) => {
       const material = await tx.material.create({
         data: {
+          clinicId: ctx.clinicId,
           name: input.name,
           unit: input.unit,
           category: input.category ?? null,
@@ -467,6 +472,7 @@ export async function createMaterial(
 
       await tx.auditLog.create({
         data: {
+          clinicId: ctx.clinicId,
           actorUserId: ctx.userId,
           actorSource: "MANUAL",
           action: "material.created",
@@ -678,6 +684,7 @@ export async function deleteMaterial(
 
     await tx.auditLog.create({
       data: {
+        clinicId: ctx.clinicId,
         actorUserId: ctx.userId,
         actorSource: "MANUAL",
         action: "material.deleted",
@@ -808,6 +815,7 @@ export async function restoreMaterial(
       if (existing.archivedAt !== null) {
         await tx.auditLog.create({
           data: {
+            clinicId: ctx.clinicId,
             actorUserId: ctx.userId,
             actorSource: "MANUAL",
             action: "material.restored",

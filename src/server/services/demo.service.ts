@@ -44,6 +44,7 @@ const KNOWN_WORKSPACE_PATH_PREFIXES = [
   "/desk",
   "/appointments",
   "/measurement",
+  "/materials",
   "/settings",
 ];
 
@@ -80,7 +81,10 @@ export function resolveDemoPostSwitchPath(
     return "/desk";
   }
 
-  if (targetRole === "DESK" && withoutLocale.startsWith("/settings")) {
+  if (
+    targetRole === "DESK" &&
+    (withoutLocale.startsWith("/settings") || withoutLocale.startsWith("/materials"))
+  ) {
     return "/desk";
   }
 
@@ -268,6 +272,11 @@ export async function resetDemoClinicData(options?: {
       await tx.materialPriceObservation.deleteMany({
         where: { clinicId: DEMO_IDS.clinic },
       });
+      await tx.materialPriceAlertRule.deleteMany({
+        where: { clinicId: DEMO_IDS.clinic },
+      });
+      await tx.material.deleteMany({ where: { clinicId: DEMO_IDS.clinic } });
+      await tx.supplier.deleteMany({ where: { clinicId: DEMO_IDS.clinic } });
     });
   }
 
