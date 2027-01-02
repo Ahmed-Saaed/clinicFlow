@@ -21,8 +21,16 @@ let testProviderOverride: WhatsAppProvider | null = null;
 /**
  * Returns the active WhatsApp provider adapter based on `WHATSAPP_PROVIDER_MODE`
  * (or the active test override if set).
+ *
+ * When `options.isDemo` is `true`, unconditionally returns `MockWhatsAppProvider`
+ * so demo sandbox clinics can never dispatch live Meta WhatsApp messages even
+ * when `WHATSAPP_PROVIDER_MODE=meta`.
  */
-export function getWhatsAppProvider(): WhatsAppProvider {
+export function getWhatsAppProvider(options?: { isDemo?: boolean }): WhatsAppProvider {
+  if (options?.isDemo === true) {
+    return defaultMockProvider;
+  }
+
   if (testProviderOverride) {
     return testProviderOverride;
   }

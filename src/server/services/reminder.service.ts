@@ -675,7 +675,7 @@ export async function dispatchScheduledReminder(params: {
     startsAt: reminder.appointment.startsAt,
   });
 
-  const provider = getWhatsAppProvider();
+  const provider = getWhatsAppProvider({ isDemo: clinic.isDemo });
 
   try {
     const result = await provider.sendTemplateMessage({
@@ -935,13 +935,15 @@ export async function manualResendAppointmentReminder(
       whatsappPhoneNumberId: true,
       defaultLocale: true,
       timezone: true,
+      isDemo: true,
     },
   });
 
+  const isDemoClinic = clinicRecord?.isDemo ?? ctx.activeClinic.isDemo;
   const providerEnv = getWhatsAppProviderEnv();
   const phoneNumberId =
     clinicRecord?.whatsappPhoneNumberId ??
-    (providerEnv.mode === "mock" ? "mock-phone-number-id" : null);
+    (isDemoClinic || providerEnv.mode === "mock" ? "mock-phone-number-id" : null);
 
   if (!phoneNumberId) {
     throw new ConflictError(
@@ -1004,7 +1006,7 @@ export async function manualResendAppointmentReminder(
     },
   });
 
-  const provider = getWhatsAppProvider();
+  const provider = getWhatsAppProvider({ isDemo: isDemoClinic });
 
   try {
     const result = await provider.sendTemplateMessage({

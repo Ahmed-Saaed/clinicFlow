@@ -15,6 +15,7 @@ import {
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ClinicShell, type ClinicNavItem } from "@/components/layout/clinic-shell";
+import { DemoSandboxBanner } from "@/components/workspace/demo-sandbox-banner";
 import { BidiIsolate } from "@/components/shared/bidi-isolate";
 import { DirectionalIcon } from "@/components/shared/directional-icon";
 import { Badge } from "@/components/ui/badge";
@@ -242,6 +243,7 @@ export function WorkspaceShell({
 
   return (
     <ClinicShell clinicName={activeClinic.name} navItems={navItems} userSlot={userSlot}>
+      {activeClinic.isDemo ? <DemoSandboxBanner currentRole={role} /> : null}
       {children}
     </ClinicShell>
   );

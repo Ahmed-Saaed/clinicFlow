@@ -16,10 +16,12 @@ import { getSystemDb } from "@/server/db/prisma";
 import { getTenantDb } from "@/server/db/tenant";
 import {
   ConflictError,
+  DemoActionRestrictedError,
   ForbiddenError,
   NotFoundError,
   ValidationError,
 } from "@/server/lib/errors";
+import { isCanonicalDemoUser } from "@/server/services/demo.service";
 
 // ============================================================================
 // Validation Schemas
@@ -558,6 +560,16 @@ export async function updateClinicStaff(
         throw new NotFoundError("Staff membership not found.");
       }
 
+      if (ctx.activeClinic.isDemo && isCanonicalDemoUser(target.userId)) {
+        const isRoleChange = input.role !== undefined && input.role !== target.role;
+        const isDeactivating = input.active === false;
+        if (isRoleChange || isDeactivating) {
+          throw new DemoActionRestrictedError(
+            "Canonical demo staff accounts cannot be deactivated or have their role changed."
+          );
+        }
+      }
+
       if (target.userId === ctx.userId && input.active === false) {
         throw new ConflictError("You cannot deactivate your own clinic membership.");
       }
@@ -676,6 +688,16 @@ export async function updateClinicSettings(
   ctx: AuthContext,
   input: z.infer<typeof updateClinicSettingsSchema>
 ): Promise<{ clinic: ActiveClinicDetails }> {
+  if (
+    ctx.activeClinic.isDemo &&
+    input.name !== undefined &&
+    input.name !== ctx.activeClinic.name
+  ) {
+    throw new DemoActionRestrictedError(
+      "Renaming the demo clinic is restricted in the interactive sandbox."
+    );
+  }
+
   const systemDb = getSystemDb();
   const tenantDb = getTenantDb(ctx);
 

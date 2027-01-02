@@ -727,9 +727,9 @@ describe("Core data model PostgreSQL integration (Spec 0002)", () => {
       }),
     ]);
 
-    expect(patientCount).toBe(3);
-    expect(appointmentCount).toBe(3);
-    expect(reminderCount).toBe(2);
+    expect(patientCount).toBe(6);
+    expect(appointmentCount).toBe(8);
+    expect(reminderCount).toBe(8);
     expect(materialCount).toBe(2);
     expect(supplierCount).toBe(2);
     expect(insurerCount).toBe(2);

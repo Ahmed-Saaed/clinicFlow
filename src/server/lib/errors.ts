@@ -43,9 +43,9 @@ export class TenantContextError extends AppError {
  * an invalid E.164 phone number or an invalid calendar date).
  */
 export class ValidationError extends AppError {
-  constructor(message: string) {
+  constructor(message: string, code = "VALIDATION_ERROR") {
     super({
-      code: "VALIDATION_ERROR",
+      code,
       message,
       status: 422,
     });
@@ -112,11 +112,28 @@ export class NotFoundError extends AppError {
  * (for example, deactivating the last active clinic Owner or self-deactivating).
  */
 export class ConflictError extends AppError {
-  constructor(message: string) {
+  constructor(message: string, code = "CONFLICT") {
     super({
-      code: "CONFLICT",
+      code,
       message,
       status: 409,
+    });
+  }
+}
+
+/**
+ * Thrown when a visitor inside the fictional demo sandbox attempts a restricted
+ * mutation (such as changing demo passwords, deactivating canonical demo staff,
+ * or renaming the demo clinic).
+ */
+export class DemoActionRestrictedError extends AppError {
+  constructor(
+    message = "This action is restricted inside the interactive demo sandbox."
+  ) {
+    super({
+      code: "DEMO_ACTION_RESTRICTED",
+      message,
+      status: 403,
     });
   }
 }

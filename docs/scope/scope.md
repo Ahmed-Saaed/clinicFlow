@@ -58,7 +58,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 7 | WhatsApp reminders & webhook loop | Release 1 | in-progress |
 | 8 | Desk screen & reminder measurement | Release 1 | in-progress |
 | 9 | Public landing page & interactive sandbox demo | Release 2 | in-progress |
-| 10 | Materials, suppliers & stock ledger | Release 3 | planned |
+| 10 | Materials, suppliers & stock ledger | Release 3 | in-progress |
 | 11 | Supplier price observations & alerts | Release 3 | planned |
 | 12 | Insurers, approval requests & chase list | Release 4 | planned |
 
@@ -222,7 +222,7 @@ Give the desk a live daily view of today and tomorrow appointments with delivery
   - [x] Measurement service, reconciled cohort summary, paginated message log, and owner/auditor gated Excel safe CSV export (AC-6, AC-7)
   - [x] Measurement UI, sidebar navigation, Arabic/English translations, and Vitest plus Playwright verification (AC-1 through AC-8)
 - [x] Verify it: `/check verify desk screen & reminder measurement`
-- [ ] Test it: `/test desk screen & reminder measurement`
+- [x] Test it: `/test desk screen & reminder measurement`
 
 ## Release 2: Portfolio showcase & sales demo
 
@@ -233,7 +233,7 @@ Give the desk a live daily view of today and tomorrow appointments with delivery
 -->
 
 ### 9. Public landing page & interactive sandbox demo · in-progress
-spec [0007](../specs/0007-public-landing-page-and-interactive-sandbox-demo/index.md)
+spec [0007](../specs/0007-public-landing-page-and-interactive-sandbox-demo/index.md) · code in prisma/seed.ts, src/server/lib/env.ts, src/server/lib/seo.ts, src/server/services/demo.service.ts, src/server/inngest/functions/demo-reset.ts, src/app/api/demo/, src/app/sitemap.ts, src/app/robots.ts, src/components/public/, src/components/workspace/demo-sandbox-banner.tsx, and src/app/[locale]/
 <!--
   WHY THIS COMES RIGHT AFTER RELEASE 1:
   Putting this in Release 2 lets you start pitching clinics and sharing your portfolio immediately
@@ -244,13 +244,13 @@ spec [0007](../specs/0007-public-landing-page-and-interactive-sandbox-demo/index
 Ship an Arabic and English public landing page with SEO metadata, privacy and terms pages, and a one click interactive sandbox demo preloaded with clearly labeled fictional clinic data and a role switcher.
 **Done when:** public pages render cleanly in Arabic RTL and English LTR with proper SEO metadata, visitors can launch the fictional demo clinic in one click and switch between Owner and Desk views, demo records never mix with real clinics, and zero real patient data exists anywhere.
 - [x] Design it (spec): `/architect public landing page & interactive sandbox demo`
-- [ ] Build it: `/develop public landing page & interactive sandbox demo`
-  - [ ] Public/demo env config, relative Cairo demo seeding, atomic reset, mock only WhatsApp enforcement, and demo write guardrails (AC-6, AC-7)
-  - [ ] PostgreSQL rate limited `/api/demo/enter`, `/api/demo/switch-role`, and `/api/demo/reset` endpoints plus nightly Inngest reset cron (AC-4, AC-5, AC-6, AC-7)
-  - [ ] Bilingual `PublicShell`, 6 section landing page with live Desk preview card, Law 151 privacy and terms pages, SEO metadata, JSON LD, `next/og`, sitemap, and robots (AC-1, AC-2, AC-3)
-  - [ ] Persistent `WorkspaceShell` Demo Sandbox Banner with Owner/Desk role switcher, Reset Demo, Exit Demo, plus Vitest and Playwright verification (AC-1 through AC-8)
-- [ ] Verify it: `/check verify public landing page & interactive sandbox demo`
-- [ ] Test it: `/test public landing page & interactive sandbox demo`
+- [x] Build it: `/develop public landing page & interactive sandbox demo`
+  - [x] Public/demo env config, relative Cairo demo seeding, atomic reset, mock only WhatsApp enforcement, and demo write guardrails (AC-6, AC-7)
+  - [x] PostgreSQL rate limited `/api/demo/enter`, `/api/demo/switch-role`, and `/api/demo/reset` endpoints plus nightly Inngest reset cron (AC-4, AC-5, AC-6, AC-7)
+  - [x] Bilingual `PublicShell`, 6 section landing page with live Desk preview card, Law 151 privacy and terms pages, SEO metadata, JSON LD, `next/og`, sitemap, and robots (AC-1, AC-2, AC-3)
+  - [x] Persistent `WorkspaceShell` Demo Sandbox Banner with Owner/Desk role switcher, Reset Demo, Exit Demo, plus Vitest and Playwright verification (AC-1 through AC-8)
+- [x] Verify it: `/check verify public landing page & interactive sandbox demo`
+- [x] Test it: `/test public landing page & interactive sandbox demo`
 
 ## Release 3: Materials, stock & supplier price control
 
@@ -260,7 +260,8 @@ Ship an Arabic and English public landing page with SEO metadata, privacy and te
   Adding this release turns ClinicFlow from a reminder tool into a daily cost control system.
 -->
 
-### 10. Materials, suppliers & stock ledger · planned · needs a decision
+### 10. Materials, suppliers & stock ledger · in-progress
+spec [0008](../specs/0008-materials-suppliers-and-stock-ledger/index.md)
 <!--
   WHY THIS NEEDS A SPEC:
   Stock is an append only movement ledger, never a mutable number that gets overwritten.
@@ -269,7 +270,14 @@ Ship an Arabic and English public landing page with SEO metadata, privacy and te
 -->
 Manage the clinic material catalogue and suppliers, track stock exclusively through an append only movement ledger, check on hand totals nightly, and raise deduplicated low stock alerts when stock crosses below threshold.
 **Done when:** every stock change writes a movement row with actor and reason, deleting a material with history is refused in favor of archiving, crossing a threshold twice raises one alert, acknowledging closes it until a new crossing, unacknowledged alerts escalate once after 7 days, and the nightly check confirms zero drift.
-- [ ] Design it (spec): `/architect materials, suppliers & stock ledger`
+- [x] Design it (spec): `/architect materials, suppliers & stock ledger`
+- [ ] Build it: `/develop materials, suppliers & stock ledger`
+  - [ ] Materials and suppliers CRUD, active name uniqueness, history guarded delete, and archive/restore services plus APIs (AC-1, AC-2)
+  - [ ] Row locked append only stock movement ledger, negative stock guard, threshold crossing detection, and deduplicated low stock alerts (AC-3, AC-4)
+  - [ ] Notification inbox, read/acknowledge APIs, nightly projection drift check, daily below threshold digest, 7 day escalation job, and demo seed baseline (AC-5, AC-6, AC-7)
+  - [ ] Bilingual `/[locale]/materials` workspace, Movement Ledger Drawer, header notification bell, clinic stock settings controls, and Vitest plus Playwright verification (AC-1 through AC-8)
+- [ ] Verify it: `/check verify materials, suppliers & stock ledger`
+- [ ] Test it: `/test materials, suppliers & stock ledger`
 
 ### 11. Supplier price observations & alerts · planned
 <!--

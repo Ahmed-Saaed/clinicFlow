@@ -955,5 +955,166 @@ describe("WhatsApp reminders and webhook loop integration (Feature 7)", () => {
       { params: Promise.resolve({ appointmentId: appt.id }) }
     );
     expect(closedResend.status).toBe(409);
+
+    // Past appointment resend -> 409
+    const pastAppt = await prisma.appointment.create({
+      data: {
+        clinicId: clinicAId,
+        patientId: patient.id,
+        startsAt: new Date(Date.now() - 60 * 60 * 1000),
+        status: "BOOKED",
+      },
+    });
+    const pastResend = await appointmentReminderResendPost(
+      new Request(`${BASE_URL}/api/appointments/${pastAppt.id}/reminders/resend`, {
+        method: "POST",
+        headers: { cookie: ownerACookie },
+      }),
+      { params: Promise.resolve({ appointmentId: pastAppt.id }) }
+    );
+    expect(pastResend.status).toBe(409);
+
+    // Simultaneous manual resend calls -> exactly one 201 and one 429
+    const raceAppt = await prisma.appointment.create({
+      data: {
+        clinicId: clinicAId,
+        patientId: patient.id,
+        startsAt: new Date(Date.now() + 36 * 60 * 60 * 1000),
+        status: "BOOKED",
+      },
+    });
+    const [raceA, raceB] = await Promise.all([
+      appointmentReminderResendPost(
+        new Request(`${BASE_URL}/api/appointments/${raceAppt.id}/reminders/resend`, {
+          method: "POST",
+          headers: { cookie: ownerACookie },
+        }),
+        { params: Promise.resolve({ appointmentId: raceAppt.id }) }
+      ),
+      appointmentReminderResendPost(
+        new Request(`${BASE_URL}/api/appointments/${raceAppt.id}/reminders/resend`, {
+          method: "POST",
+          headers: { cookie: ownerACookie },
+        }),
+        { params: Promise.resolve({ appointmentId: raceAppt.id }) }
+      ),
+    ]);
+    expect([raceA.status, raceB.status].sort()).toEqual([201, 429]);
+  });
+
+  it("AC-5, AC-6 edge cases: fails closed on missing webhook env, rejects bad JSON, ignores demo/non-messages, and stores unknown context.id or unrecognized buttons safely", async () => {
+    // Missing GET query params -> 400
+    const missingParamsGet = await whatsappWebhookGet(
+      new Request(`${BASE_URL}/api/webhooks/whatsapp?hub.mode=subscribe`)
+    );
+    expect(missingParamsGet.status).toBe(400);
+
+    // Missing webhook env -> fail closed 500
+    const prevSecret = process.env.WHATSAPP_APP_SECRET;
+    delete process.env.WHATSAPP_APP_SECRET;
+    resetServerEnvCache();
+    const missingEnvGet = await whatsappWebhookGet(
+      new Request(
+        `${BASE_URL}/api/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=${TEST_VERIFY_TOKEN}&hub.challenge=abc`
+      )
+    );
+    expect(missingEnvGet.status).toBe(500);
+    process.env.WHATSAPP_APP_SECRET = prevSecret;
+    resetServerEnvCache();
+
+    // Valid signature on malformed JSON -> 400
+    const badJsonBody = "{not-valid-json";
+    const badJsonSig = `sha256=${crypto
+      .createHmac("sha256", TEST_APP_SECRET)
+      .update(badJsonBody, "utf8")
+      .digest("hex")}`;
+    const badJsonRes = await whatsappWebhookPost(
+      new Request(`${BASE_URL}/api/webhooks/whatsapp`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-hub-signature-256": badJsonSig,
+        },
+        body: badJsonBody,
+      })
+    );
+    expect(badJsonRes.status).toBe(400);
+
+    // Demo clinic & non-messages field ignored with 200 and zero DB writes
+    const demoMsgId = `wamid.demo.ignored.${randomUUID()}`;
+    const demoRes = await whatsappWebhookPost(
+      createSignedWebhookRequest({
+        object: "whatsapp_business_account",
+        entry: [
+          {
+            changes: [
+              { field: "account_alerts", value: {} },
+              {
+                field: "messages",
+                value: {
+                  metadata: { phone_number_id: demoPhoneNumberId },
+                  messages: [{ id: demoMsgId, type: "text", text: { body: "Hello" } }],
+                },
+              },
+            ],
+          },
+        ],
+      })
+    );
+    expect(demoRes.status).toBe(200);
+    expect(
+      await prisma.messageEvent.findUnique({
+        where: { providerEventId: `inbound:msg:${demoMsgId}` },
+      })
+    ).toBeNull();
+
+    // Unknown context.id confirm -> unmatched with needsAttention=false; unrecognized button -> TEXT_REPLY with needsAttention=true
+    const unknownCtxMsgId = `wamid.unknown.ctx.${randomUUID()}`;
+    const weirdBtnMsgId = `wamid.weird.btn.${randomUUID()}`;
+    const edgeRes = await whatsappWebhookPost(
+      createSignedWebhookRequest({
+        object: "whatsapp_business_account",
+        entry: [
+          {
+            changes: [
+              {
+                field: "messages",
+                value: {
+                  metadata: { phone_number_id: clinicAPhoneNumberId },
+                  messages: [
+                    {
+                      id: unknownCtxMsgId,
+                      type: "button",
+                      context: { id: "wamid.does.not.exist" },
+                      button: { payload: WHATSAPP_BUTTON_CONFIRM_ID, text: "Confirm" },
+                    },
+                    {
+                      id: weirdBtnMsgId,
+                      type: "button",
+                      button: { payload: "UNEXPECTED_BUTTON", text: "Reschedule?" },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      })
+    );
+    expect(edgeRes.status).toBe(200);
+
+    const unknownEvent = await prisma.messageEvent.findUnique({
+      where: { providerEventId: `inbound:msg:${unknownCtxMsgId}` },
+    });
+    expect(unknownEvent?.eventType).toBe("BUTTON_CONFIRM");
+    expect(unknownEvent?.appointmentId).toBeNull();
+    expect(unknownEvent?.needsAttention).toBe(false);
+
+    const weirdEvent = await prisma.messageEvent.findUnique({
+      where: { providerEventId: `inbound:msg:${weirdBtnMsgId}` },
+    });
+    expect(weirdEvent?.eventType).toBe("TEXT_REPLY");
+    expect(weirdEvent?.replyText).toBe("Reschedule?");
+    expect(weirdEvent?.needsAttention).toBe(true);
   });
 });

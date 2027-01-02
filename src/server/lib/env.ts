@@ -79,6 +79,15 @@ export interface InngestEnv {
   signingKey: string | null;
 }
 
+export interface DemoSandboxEnv {
+  enabled: boolean;
+  password: string;
+}
+
+const DEFAULT_PUBLIC_SITE_URL = "http://localhost:3000";
+const DEFAULT_PUBLIC_CONTACT_EMAIL = "hello@clinicflow.example";
+const DEFAULT_DEMO_SANDBOX_PASSWORD = "ClinicFlowDemo!2026";
+
 /**
  * Full server environment schema for the scaffold phase.
  *
@@ -104,6 +113,9 @@ let cachedAuthEnv: AuthEnv | null = null;
 let cachedWhatsAppProviderEnv: WhatsAppProviderEnv | null = null;
 let cachedWhatsAppWebhookEnv: WhatsAppWebhookEnv | null = null;
 let cachedInngestEnv: InngestEnv | null = null;
+let cachedPublicSiteUrl: string | null = null;
+let cachedPublicContactEmail: string | null = null;
+let cachedDemoSandboxEnv: DemoSandboxEnv | null = null;
 
 /**
  * Lazily reads and validates server environment variables on first use.
@@ -330,6 +342,100 @@ export function getInngestEnv(): InngestEnv {
 }
 
 /**
+ * Resolves the canonical public site origin for SEO metadata, Open Graph
+ * images, `sitemap.xml`, `robots.txt`, and same-origin checks.
+ *
+ * Resolution order: `NEXT_PUBLIC_APP_URL` -> `BETTER_AUTH_URL` -> `http://localhost:3000`.
+ * Trailing slashes are stripped so callers can concatenate paths predictably.
+ */
+export function getPublicSiteUrl(): string {
+  if (cachedPublicSiteUrl) {
+    return cachedPublicSiteUrl;
+  }
+
+  const rawCandidate =
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    process.env.BETTER_AUTH_URL?.trim() ||
+    DEFAULT_PUBLIC_SITE_URL;
+
+  const parsed = z.string().url().safeParse(rawCandidate);
+  if (!parsed.success) {
+    throw new EnvError(
+      "NEXT_PUBLIC_APP_URL (or BETTER_AUTH_URL) must be a valid absolute URL."
+    );
+  }
+
+  cachedPublicSiteUrl = parsed.data.replace(/\/+$/, "");
+  return cachedPublicSiteUrl;
+}
+
+/**
+ * Resolves the public concierge onboarding and privacy contact email displayed
+ * on the landing, privacy, and terms pages.
+ */
+export function getPublicContactEmail(): string {
+  if (cachedPublicContactEmail) {
+    return cachedPublicContactEmail;
+  }
+
+  const rawEmail = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim();
+  if (!rawEmail) {
+    cachedPublicContactEmail = DEFAULT_PUBLIC_CONTACT_EMAIL;
+    return cachedPublicContactEmail;
+  }
+
+  const parsed = z.string().email().safeParse(rawEmail);
+  if (!parsed.success) {
+    throw new EnvError("NEXT_PUBLIC_CONTACT_EMAIL must be a valid email address.");
+  }
+
+  cachedPublicContactEmail = parsed.data;
+  return cachedPublicContactEmail;
+}
+
+/**
+ * Lazily reads and validates interactive demo sandbox configuration.
+ *
+ * - `DEMO_SANDBOX_ENABLED` defaults to `true` in `development`/`test` and `false`
+ *   in `production` unless explicitly set to `"true"`.
+ * - `DEMO_USER_PASSWORD` is required in `production` whenever the sandbox is
+ *   enabled, and falls back to the local demo password in `development`/`test`.
+ */
+export function getDemoSandboxEnv(): DemoSandboxEnv {
+  if (cachedDemoSandboxEnv) {
+    return cachedDemoSandboxEnv;
+  }
+
+  const nodeEnv = getNodeEnv();
+  const rawEnabled = process.env.DEMO_SANDBOX_ENABLED?.trim().toLowerCase();
+
+  let enabled: boolean;
+  if (rawEnabled === undefined || rawEnabled === "") {
+    enabled = nodeEnv !== "production";
+  } else if (rawEnabled === "true") {
+    enabled = true;
+  } else if (rawEnabled === "false") {
+    enabled = false;
+  } else {
+    throw new EnvError('DEMO_SANDBOX_ENABLED must be "true" or "false".');
+  }
+
+  const rawPassword = process.env.DEMO_USER_PASSWORD?.trim() ?? "";
+  if (enabled && nodeEnv === "production" && rawPassword.length === 0) {
+    throw new EnvError(
+      "DEMO_USER_PASSWORD is required in production when DEMO_SANDBOX_ENABLED is true."
+    );
+  }
+
+  cachedDemoSandboxEnv = {
+    enabled,
+    password: rawPassword.length > 0 ? rawPassword : DEFAULT_DEMO_SANDBOX_PASSWORD,
+  };
+
+  return cachedDemoSandboxEnv;
+}
+
+/**
  * Clears the cached environment object. Useful in automated tests that
  * swap process.env values between test cases.
  */
@@ -340,4 +446,7 @@ export function resetServerEnvCache(): void {
   cachedWhatsAppProviderEnv = null;
   cachedWhatsAppWebhookEnv = null;
   cachedInngestEnv = null;
+  cachedPublicSiteUrl = null;
+  cachedPublicContactEmail = null;
+  cachedDemoSandboxEnv = null;
 }

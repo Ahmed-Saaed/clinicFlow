@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { CalendarClock, ShieldCheck, Building2 } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { SignInForm } from "@/components/auth/sign-in-form";
@@ -15,6 +16,13 @@ import { redirect } from "@/i18n/navigation";
 import { getOptionalAuthContext } from "@/server/auth/session";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 interface SignInPageProps {
   params: Promise<{ locale: string }>;

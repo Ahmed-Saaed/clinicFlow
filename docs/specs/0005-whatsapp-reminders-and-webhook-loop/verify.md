@@ -34,12 +34,12 @@ Use this checklist during `/check verify` after `/develop` completes Feature 7.
 - Call `POST /api/appointments/[appointmentId]/reminders/resend` -> expect `201` on first call, `429` with `Retry-After` on immediate second call within 60 minutes, `409` for opted out, past, or closed appointments, `404` for another clinic's appointment, and an `AuditLog` entry with zero raw PII.
 
 ## Commands and value sourcing verification (added after /develop)
-- [ ] `pnpm test` -> all 58 unit tests pass (template rendering, Cairo 12 hour formatting, doctor fallback `"العيادة"` / `"the clinic"`, Arabic and English STOP normalization, raw byte HMAC verification, Meta provider error classification, and Pino PII redaction) -> AC-3, AC-5, AC-7
-- [ ] `pnpm test:integration -- src/server/services/__tests__/whatsapp-reminders.integration.test.ts` -> all 4 PostgreSQL integration suites pass -> AC-1 through AC-8
-- [ ] `pnpm lint && pnpm typecheck && pnpm build` -> passes with zero errors and zero WhatsApp or Inngest secrets set -> AC-1, AC-3, AC-5
-- [ ] Value sourcing: vary clinic `reminderSendHour` and `isDemo = true` -> cron selects only non demo clinics matching the current `Africa/Cairo` hour -> AC-1
-- [ ] Value sourcing: vary `Patient.preferredLocale` (`AR` vs `EN`) and null `Doctor` -> preview and outbound template use patient locale (falling back to `Clinic.defaultLocale`) and `"العيادة"` or `"the clinic"` -> AC-3, AC-8
-- [ ] Value sourcing: trigger manual resend twice within 60 minutes -> atomic `Appointment.lastManualResendAt` guard returns `201` then `429` with `Retry-After` seconds -> AC-8
+- [x] `pnpm test` -> all 58 unit tests pass (template rendering, Cairo 12 hour formatting, doctor fallback `"العيادة"` / `"the clinic"`, Arabic and English STOP normalization, raw byte HMAC verification, Meta provider error classification, and Pino PII redaction) -> AC-3, AC-5, AC-7
+- [x] `pnpm test:integration -- src/server/services/__tests__/whatsapp-reminders.integration.test.ts` -> all 4 PostgreSQL integration suites pass -> AC-1 through AC-8
+- [x] `pnpm lint && pnpm typecheck && pnpm build` -> passes with zero errors and zero WhatsApp or Inngest secrets set -> AC-1, AC-3, AC-5
+- [x] Value sourcing: vary clinic `reminderSendHour` and `isDemo = true` -> cron selects only non demo clinics matching the current `Africa/Cairo` hour -> AC-1
+- [x] Value sourcing: vary `Patient.preferredLocale` (`AR` vs `EN`) and null `Doctor` -> preview and outbound template use patient locale (falling back to `Clinic.defaultLocale`) and `"العيادة"` or `"the clinic"` -> AC-3, AC-8
+- [x] Value sourcing: trigger manual resend twice within 60 minutes -> atomic `Appointment.lastManualResendAt` guard returns `201` then `429` with `Retry-After` seconds -> AC-8
 
 ## Acceptance criteria coverage
 - AC-1: hourly Cairo cron, demo clinic exclusion, duplicate protection -> covered by integration test 1 and cron value sourcing check

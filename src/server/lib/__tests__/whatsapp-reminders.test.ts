@@ -3,16 +3,20 @@ import { Writable } from "node:stream";
 import pino from "pino";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  getDefaultMockWhatsAppProvider,
+  getWhatsAppProvider,
   MetaWhatsAppProvider,
   PermanentProviderError,
+  setWhatsAppProviderOverride,
   TransientProviderError,
 } from "@/server/integrations/whatsapp";
 import {
+  getInngestEnv,
   getWhatsAppProviderEnv,
   getWhatsAppWebhookEnv,
   resetServerEnvCache,
 } from "@/server/lib/env";
-import { EnvError } from "@/server/lib/errors";
+import { EnvError, RateLimitError } from "@/server/lib/errors";
 import {
   APPOINTMENT_REMINDER_TEMPLATE_NAME,
   APPOINTMENT_REMINDER_TEMPLATE_VERSION,
@@ -137,6 +141,7 @@ describe("WhatsApp environment validators and Meta provider adapter", () => {
   const originalEnv = { ...process.env };
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     process.env = { ...originalEnv };
     resetServerEnvCache();
     vi.restoreAllMocks();
@@ -300,5 +305,103 @@ describe("WhatsApp environment validators and Meta provider adapter", () => {
     expect(output).not.toContain("secret-verify");
     expect(output).not.toContain("secret-app");
     expect(output).toContain("[Redacted]");
+  });
+
+  it("clamps RateLimitError retryAfterSeconds to at least 1 second (AC-8)", () => {
+    const rounded = new RateLimitError("Too many requests", 12.2);
+    expect(rounded.status).toBe(429);
+    expect(rounded.code).toBe("RATE_LIMITED");
+    expect(rounded.retryAfterSeconds).toBe(13);
+
+    const clamped = new RateLimitError("Too many requests", 0);
+    expect(clamped.retryAfterSeconds).toBe(1);
+  });
+
+  it("enforces Inngest production keys lazily while allowing empty keys in test (AC-1, AC-4)", () => {
+    delete process.env.INNGEST_EVENT_KEY;
+    delete process.env.INNGEST_SIGNING_KEY;
+    vi.stubEnv("NODE_ENV", "test");
+    resetServerEnvCache();
+
+    expect(getInngestEnv()).toEqual({ eventKey: null, signingKey: null });
+
+    vi.stubEnv("NODE_ENV", "production");
+    resetServerEnvCache();
+    expect(() => getInngestEnv()).toThrow(EnvError);
+
+    process.env.INNGEST_EVENT_KEY = "evt-key";
+    process.env.INNGEST_SIGNING_KEY = "sign-key";
+    resetServerEnvCache();
+    expect(getInngestEnv()).toEqual({
+      eventKey: "evt-key",
+      signingKey: "sign-key",
+    });
+  });
+
+  it("classifies Meta 429, network failures, and invalid 200 payloads accurately (AC-3, AC-4)", async () => {
+    process.env.WHATSAPP_PROVIDER_MODE = "meta";
+    process.env.WHATSAPP_API_VERSION = "v21.0";
+    process.env.WHATSAPP_ACCESS_TOKEN = "meta-test-token";
+    resetServerEnvCache();
+
+    const provider = new MetaWhatsAppProvider();
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    // 429 rate limit -> TransientProviderError
+    fetchSpy.mockResolvedValueOnce(new Response("rate limited", { status: 429 }));
+    await expect(
+      provider.sendTemplateMessage({
+        reminderId: "rem-429",
+        phoneNumberId: "100200300",
+        toPhoneE164: "+201012345678",
+        templateName: APPOINTMENT_REMINDER_TEMPLATE_NAME,
+        language: "EN",
+        bodyParameters: ["A", "B", "C", "D"],
+      })
+    ).rejects.toMatchObject({
+      name: TransientProviderError.name,
+      failureCode: "HTTP_429",
+      retryable: true,
+    });
+
+    // Network error -> TransientProviderError(NETWORK_ERROR)
+    fetchSpy.mockRejectedValueOnce(new TypeError("fetch failed"));
+    await expect(
+      provider.sendTemplateMessage({
+        reminderId: "rem-net",
+        phoneNumberId: "100200300",
+        toPhoneE164: "+201012345678",
+        templateName: APPOINTMENT_REMINDER_TEMPLATE_NAME,
+        language: "EN",
+        bodyParameters: ["A", "B", "C", "D"],
+      })
+    ).rejects.toMatchObject({
+      name: TransientProviderError.name,
+      failureCode: "NETWORK_ERROR",
+    });
+
+    // 200 missing messages[0].id -> PermanentProviderError(INVALID_RESPONSE)
+    fetchSpy.mockResolvedValueOnce(
+      new Response(JSON.stringify({ messages: [] }), { status: 200 })
+    );
+    await expect(
+      provider.sendTemplateMessage({
+        reminderId: "rem-invalid",
+        phoneNumberId: "100200300",
+        toPhoneE164: "+201012345678",
+        templateName: APPOINTMENT_REMINDER_TEMPLATE_NAME,
+        language: "EN",
+        bodyParameters: ["A", "B", "C", "D"],
+      })
+    ).rejects.toMatchObject({
+      name: PermanentProviderError.name,
+      failureCode: "INVALID_RESPONSE",
+    });
+
+    // Provider factory respects test overrides
+    const mock = getDefaultMockWhatsAppProvider();
+    setWhatsAppProviderOverride(mock);
+    expect(getWhatsAppProvider()).toBe(mock);
+    setWhatsAppProviderOverride(null);
   });
 });

@@ -1,5 +1,6 @@
 import { serve } from "inngest/next";
 import { inngest } from "@/server/inngest/client";
+import { demoResetSandboxFunction } from "@/server/inngest/functions/demo-reset";
 import {
   remindersCronFunction,
   remindersSendFunction,
@@ -9,9 +10,10 @@ export const dynamic = "force-dynamic";
 
 /**
  * `GET`, `POST`, `PUT /api/inngest`
- * Registers ClinicFlow's scheduled reminder cron and send worker with Inngest.
+ * Registers ClinicFlow's scheduled reminder cron, send worker, and nightly
+ * demo sandbox reset cron with Inngest.
  */
 export const { GET, POST, PUT } = serve({
   client: inngest,
-  functions: [remindersCronFunction, remindersSendFunction],
+  functions: [remindersCronFunction, remindersSendFunction, demoResetSandboxFunction],
 });

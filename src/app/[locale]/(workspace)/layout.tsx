@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { setRequestLocale } from "next-intl/server";
 import { WorkspaceShell } from "@/components/workspace/workspace-shell";
@@ -5,6 +6,13 @@ import { redirect } from "@/i18n/navigation";
 import { getOptionalAuthContext } from "@/server/auth/session";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 interface WorkspaceLayoutProps {
   children: ReactNode;

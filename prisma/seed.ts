@@ -3,7 +3,14 @@ import { fileURLToPath } from "node:url";
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "better-auth/crypto";
 import { hashPhoneForTombstone } from "../src/server/lib/phone";
-import { toClinicLocalDate } from "../src/server/lib/time";
+import {
+  addDaysToCairoDateString,
+  CLINIC_TIMEZONE,
+  getTodayCairoDateString,
+  nowUtc,
+  parseCairoDateTime,
+  toClinicLocalDate,
+} from "../src/server/lib/time";
 
 /**
  * Default password for local/test demo accounts when `DEMO_USER_PASSWORD` is
@@ -30,19 +37,41 @@ export const DEMO_IDS = {
   patient1: "00000000-0000-4000-8000-000000000101",
   patient2: "00000000-0000-4000-8000-000000000102",
   patient3: "00000000-0000-4000-8000-000000000103",
+  patient4: "00000000-0000-4000-8000-000000000104",
+  patient5: "00000000-0000-4000-8000-000000000105",
+  patient6: "00000000-0000-4000-8000-000000000106",
   consent1: "00000000-0000-4000-8000-000000000111",
   consent2: "00000000-0000-4000-8000-000000000112",
   consent3: "00000000-0000-4000-8000-000000000113",
+  consent4: "00000000-0000-4000-8000-000000000114",
+  consent5: "00000000-0000-4000-8000-000000000115",
+  consent6: "00000000-0000-4000-8000-000000000116",
   tombstone1: "00000000-0000-4000-8000-000000000121",
   doctor1: "00000000-0000-4000-8000-000000000201",
   doctor2: "00000000-0000-4000-8000-000000000202",
   appointment1: "00000000-0000-4000-8000-000000000211",
   appointment2: "00000000-0000-4000-8000-000000000212",
   appointment3: "00000000-0000-4000-8000-000000000213",
+  appointment4: "00000000-0000-4000-8000-000000000214",
+  appointment5: "00000000-0000-4000-8000-000000000215",
+  appointment6: "00000000-0000-4000-8000-000000000216",
+  appointment7: "00000000-0000-4000-8000-000000000217",
+  appointment8: "00000000-0000-4000-8000-000000000218",
   reminder1: "00000000-0000-4000-8000-000000000221",
   reminder2: "00000000-0000-4000-8000-000000000222",
+  reminder3: "00000000-0000-4000-8000-000000000223",
+  reminder4: "00000000-0000-4000-8000-000000000224",
+  reminder5: "00000000-0000-4000-8000-000000000225",
+  reminder6: "00000000-0000-4000-8000-000000000226",
+  reminder7: "00000000-0000-4000-8000-000000000227",
+  reminder8: "00000000-0000-4000-8000-000000000228",
   messageEvent1: "00000000-0000-4000-8000-000000000231",
   messageEvent2: "00000000-0000-4000-8000-000000000232",
+  messageEvent3: "00000000-0000-4000-8000-000000000233",
+  messageEvent4: "00000000-0000-4000-8000-000000000234",
+  messageEvent5: "00000000-0000-4000-8000-000000000235",
+  messageEvent6: "00000000-0000-4000-8000-000000000236",
+  messageEvent7: "00000000-0000-4000-8000-000000000237",
   material1: "00000000-0000-4000-8000-000000000301",
   material2: "00000000-0000-4000-8000-000000000302",
   supplier1: "00000000-0000-4000-8000-000000000311",
@@ -61,6 +90,21 @@ export const DEMO_IDS = {
   chaseTask1: "00000000-0000-4000-8000-000000000421",
 } as const;
 
+export interface SeedDemoClinicOptions {
+  /**
+   * Reference UTC timestamp used to anchor Today/Tomorrow Cairo dates.
+   * Defaults to `nowUtc()`. Automated tests can pass a fixed UTC instant for
+   * deterministic assertions.
+   */
+  anchorDateUtc?: Date;
+  /**
+   * Skips the `ALLOW_PROD_SEED` CLI guard when invoked from an authorized
+   * runtime demo reset (`POST /api/demo/reset` or the nightly Inngest cron)
+   * where `DEMO_SANDBOX_ENABLED` has already been verified.
+   */
+  skipProductionCheck?: boolean;
+}
+
 /**
  * Refuses to run the demo seed against a production environment unless the
  * operator explicitly sets `ALLOW_PROD_SEED=true`.
@@ -75,26 +119,75 @@ export function assertSeedAllowed(): void {
 
 /**
  * Populates one clearly flagged fictional demo clinic (`isDemo = true`) with
- * Arabic and English fixture records across all five operational domains.
+ * Arabic and English fixture records anchored relative to `Africa/Cairo` today
+ * and tomorrow, covering Desk workflows, 7-day Measurement history, and all
+ * five operational domains with zero real patient data.
  */
-export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
-  assertSeedAllowed();
+export async function seedDemoClinic(
+  prisma: PrismaClient,
+  options: SeedDemoClinicOptions = {}
+): Promise<void> {
+  if (!options.skipProductionCheck) {
+    assertSeedAllowed();
+  }
 
-  // Fixed UTC anchor timestamps so every run produces deterministic dates.
-  const appt1StartsAt = new Date("2027-01-10T10:00:00.000Z"); // 12:00 PM Cairo
-  const appt1EndsAt = new Date("2027-01-10T10:30:00.000Z");
-  const appt2StartsAt = new Date("2027-01-10T12:00:00.000Z"); // 02:00 PM Cairo
-  const appt2EndsAt = new Date("2027-01-10T12:30:00.000Z");
-  const appt3StartsAt = new Date("2027-01-11T15:00:00.000Z"); // 05:00 PM Cairo
-  const reminderScheduledFor = new Date("2027-01-09T16:00:00.000Z"); // 06:00 PM Cairo
-  const reminderSendDate = toClinicLocalDate(appt1StartsAt, "Africa/Cairo");
+  const anchorUtc = options.anchorDateUtc ?? nowUtc();
+  const todayCairo = getTodayCairoDateString(anchorUtc, CLINIC_TIMEZONE);
+  const tomorrowCairo = addDaysToCairoDateString(todayCairo, 1);
+  const yesterdayCairo = addDaysToCairoDateString(todayCairo, -1);
+  const threeDaysAgoCairo = addDaysToCairoDateString(todayCairo, -3);
+  const fourDaysAgoCairo = addDaysToCairoDateString(todayCairo, -4);
+  const fiveDaysAgoCairo = addDaysToCairoDateString(todayCairo, -5);
+
+  // Today appointments (Cairo local times converted accurately to UTC).
+  const appt1StartsAt = parseCairoDateTime(todayCairo, "10:00", CLINIC_TIMEZONE);
+  const appt1EndsAt = parseCairoDateTime(todayCairo, "10:30", CLINIC_TIMEZONE);
+  const appt2StartsAt = parseCairoDateTime(todayCairo, "11:30", CLINIC_TIMEZONE);
+  const appt2EndsAt = parseCairoDateTime(todayCairo, "12:00", CLINIC_TIMEZONE);
+  const appt3StartsAt = parseCairoDateTime(todayCairo, "14:00", CLINIC_TIMEZONE);
+  const appt3EndsAt = parseCairoDateTime(todayCairo, "14:30", CLINIC_TIMEZONE);
+  const appt4StartsAt = parseCairoDateTime(todayCairo, "16:00", CLINIC_TIMEZONE);
+  const appt4EndsAt = parseCairoDateTime(todayCairo, "16:30", CLINIC_TIMEZONE);
+
+  // Tomorrow appointments (future slots ready for interactive resends and confirms).
+  const appt5StartsAt = parseCairoDateTime(tomorrowCairo, "12:00", CLINIC_TIMEZONE);
+  const appt5EndsAt = parseCairoDateTime(tomorrowCairo, "12:30", CLINIC_TIMEZONE);
+  const appt6StartsAt = parseCairoDateTime(tomorrowCairo, "15:00", CLINIC_TIMEZONE);
+  const appt6EndsAt = parseCairoDateTime(tomorrowCairo, "15:30", CLINIC_TIMEZONE);
+  const appt7StartsAt = parseCairoDateTime(tomorrowCairo, "17:30", CLINIC_TIMEZONE);
+
+  // Historical appointment within the last 7 days for Measurement trend coverage.
+  const appt8StartsAt = parseCairoDateTime(threeDaysAgoCairo, "13:00", CLINIC_TIMEZONE);
+  const appt8EndsAt = parseCairoDateTime(threeDaysAgoCairo, "13:30", CLINIC_TIMEZONE);
+
+  // Reminder dispatch timestamps and clinic local send dates.
+  const todayReminderSentAt = parseCairoDateTime(
+    yesterdayCairo,
+    "18:00",
+    CLINIC_TIMEZONE
+  );
+  const tomorrowReminderSentAt = parseCairoDateTime(
+    todayCairo,
+    "09:00",
+    CLINIC_TIMEZONE
+  );
+  const histReminderSentAt = parseCairoDateTime(
+    fourDaysAgoCairo,
+    "18:00",
+    CLINIC_TIMEZONE
+  );
+
+  const todaySendDate = toClinicLocalDate(appt1StartsAt, CLINIC_TIMEZONE);
+  const tomorrowSendDate = toClinicLocalDate(appt5StartsAt, CLINIC_TIMEZONE);
+  const histSendDate = toClinicLocalDate(appt8StartsAt, CLINIC_TIMEZONE);
+
   const priceObservedDate = toClinicLocalDate(
-    new Date("2027-01-05T10:00:00.000Z"),
-    "Africa/Cairo"
+    parseCairoDateTime(fiveDaysAgoCairo, "12:00", CLINIC_TIMEZONE),
+    CLINIC_TIMEZONE
   );
   const chaseDate = toClinicLocalDate(
-    new Date("2027-01-09T09:00:00.000Z"),
-    "Africa/Cairo"
+    parseCairoDateTime(yesterdayCairo, "11:00", CLINIC_TIMEZONE),
+    CLINIC_TIMEZONE
   );
 
   // Tier 0: Demo clinic and fictional staff user accounts.
@@ -105,7 +198,7 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         name: "Al-Noor Dental Clinic (Demo) · عيادة النور التجريبية",
         slug: "al-noor-demo-clinic",
         defaultCurrency: "EGP",
-        timezone: "Africa/Cairo",
+        timezone: CLINIC_TIMEZONE,
         defaultLocale: "AR",
         reminderSendHour: 18,
         allowNegativeStock: false,
@@ -117,7 +210,7 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         name: "Al-Noor Dental Clinic (Demo) · عيادة النور التجريبية",
         slug: "al-noor-demo-clinic",
         defaultCurrency: "EGP",
-        timezone: "Africa/Cairo",
+        timezone: CLINIC_TIMEZONE,
         defaultLocale: "AR",
         reminderSendHour: 18,
         allowNegativeStock: false,
@@ -249,7 +342,7 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         action: "DEMO_CLINIC_SEEDED",
         entityType: "Clinic",
         entityId: DEMO_IDS.clinic,
-        metadata: { isDemo: true },
+        metadata: { isDemo: true, dateCairo: todayCairo },
       },
     }),
     prisma.patient.upsert({
@@ -258,7 +351,8 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         fullName: "أحمد محمود (تجريبي)",
         phoneE164: "+201000000101",
         preferredLocale: "AR",
-        operationalNotes: "Prefers afternoon slots",
+        operationalNotes: "Prefers morning slots",
+        messagingOptedOut: false,
       },
       create: {
         id: DEMO_IDS.patient1,
@@ -266,7 +360,7 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         fullName: "أحمد محمود (تجريبي)",
         phoneE164: "+201000000101",
         preferredLocale: "AR",
-        operationalNotes: "Prefers afternoon slots",
+        operationalNotes: "Prefers morning slots",
       },
     }),
     prisma.patient.upsert({
@@ -275,6 +369,7 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         fullName: "Mona Hassan (Demo)",
         phoneE164: "+201000000102",
         preferredLocale: "EN",
+        messagingOptedOut: false,
       },
       create: {
         id: DEMO_IDS.patient2,
@@ -290,12 +385,61 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         fullName: "سارة إبراهيم (تجريبي)",
         phoneE164: "+201000000103",
         preferredLocale: "AR",
+        messagingOptedOut: false,
       },
       create: {
         id: DEMO_IDS.patient3,
         clinicId: DEMO_IDS.clinic,
         fullName: "سارة إبراهيم (تجريبي)",
         phoneE164: "+201000000103",
+        preferredLocale: "AR",
+      },
+    }),
+    prisma.patient.upsert({
+      where: { id: DEMO_IDS.patient4 },
+      update: {
+        fullName: "عمر خالد (تجريبي)",
+        phoneE164: "+201000000104",
+        preferredLocale: "AR",
+        messagingOptedOut: false,
+      },
+      create: {
+        id: DEMO_IDS.patient4,
+        clinicId: DEMO_IDS.clinic,
+        fullName: "عمر خالد (تجريبي)",
+        phoneE164: "+201000000104",
+        preferredLocale: "AR",
+      },
+    }),
+    prisma.patient.upsert({
+      where: { id: DEMO_IDS.patient5 },
+      update: {
+        fullName: "Youssef Adel (Demo)",
+        phoneE164: "+201000000105",
+        preferredLocale: "EN",
+        messagingOptedOut: false,
+      },
+      create: {
+        id: DEMO_IDS.patient5,
+        clinicId: DEMO_IDS.clinic,
+        fullName: "Youssef Adel (Demo)",
+        phoneE164: "+201000000105",
+        preferredLocale: "EN",
+      },
+    }),
+    prisma.patient.upsert({
+      where: { id: DEMO_IDS.patient6 },
+      update: {
+        fullName: "نور الهدى علي (تجريبي)",
+        phoneE164: "+201000000106",
+        preferredLocale: "AR",
+        messagingOptedOut: false,
+      },
+      create: {
+        id: DEMO_IDS.patient6,
+        clinicId: DEMO_IDS.clinic,
+        fullName: "نور الهدى علي (تجريبي)",
+        phoneE164: "+201000000106",
         preferredLocale: "AR",
       },
     }),
@@ -454,16 +598,19 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
     }),
   ]);
 
-  // Tier 3: Consents, appointments, stock movements, price observations, notifications, approvals.
+  // Tier 3: Consents, appointments (Today, Tomorrow, and 7-day history), stock, prices, approvals.
   await Promise.all([
     ...[
       { id: DEMO_IDS.consent1, patientId: DEMO_IDS.patient1 },
       { id: DEMO_IDS.consent2, patientId: DEMO_IDS.patient2 },
       { id: DEMO_IDS.consent3, patientId: DEMO_IDS.patient3 },
+      { id: DEMO_IDS.consent4, patientId: DEMO_IDS.patient4 },
+      { id: DEMO_IDS.consent5, patientId: DEMO_IDS.patient5 },
+      { id: DEMO_IDS.consent6, patientId: DEMO_IDS.patient6 },
     ].map((consent) =>
       prisma.patientConsent.upsert({
         where: { id: consent.id },
-        update: {},
+        update: { granted: true },
         create: {
           id: consent.id,
           clinicId: DEMO_IDS.clinic,
@@ -478,8 +625,13 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
     prisma.appointment.upsert({
       where: { id: DEMO_IDS.appointment1 },
       update: {
-        status: "CONFIRMED",
-        statusChangeSource: "WEBHOOK",
+        startsAt: appt1StartsAt,
+        endsAt: appt1EndsAt,
+        status: "SEEN",
+        statusChangedAt: appt1EndsAt,
+        statusChangedByUserId: DEMO_IDS.deskUser,
+        statusChangeSource: "MANUAL",
+        lastManualResendAt: null,
       },
       create: {
         id: DEMO_IDS.appointment1,
@@ -489,16 +641,22 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         branchName: "Maadi · المعادي",
         startsAt: appt1StartsAt,
         endsAt: appt1EndsAt,
-        status: "CONFIRMED",
+        status: "SEEN",
         source: "IMPORT",
-        statusChangedAt: new Date("2027-01-09T16:15:00.000Z"),
-        statusChangeSource: "WEBHOOK",
+        statusChangedAt: appt1EndsAt,
+        statusChangedByUserId: DEMO_IDS.deskUser,
+        statusChangeSource: "MANUAL",
       },
     }),
     prisma.appointment.upsert({
       where: { id: DEMO_IDS.appointment2 },
       update: {
-        status: "BOOKED",
+        startsAt: appt2StartsAt,
+        endsAt: appt2EndsAt,
+        status: "CONFIRMED",
+        statusChangedAt: new Date(todayReminderSentAt.getTime() + 15 * 60_000),
+        statusChangeSource: "WEBHOOK",
+        lastManualResendAt: null,
       },
       create: {
         id: DEMO_IDS.appointment2,
@@ -508,14 +666,22 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         branchName: "Nasr City · مدينة نصر",
         startsAt: appt2StartsAt,
         endsAt: appt2EndsAt,
-        status: "BOOKED",
+        status: "CONFIRMED",
         source: "MANUAL",
+        statusChangedAt: new Date(todayReminderSentAt.getTime() + 15 * 60_000),
+        statusChangeSource: "WEBHOOK",
       },
     }),
     prisma.appointment.upsert({
       where: { id: DEMO_IDS.appointment3 },
       update: {
-        status: "CANCELLED",
+        startsAt: appt3StartsAt,
+        endsAt: appt3EndsAt,
+        status: "BOOKED",
+        statusChangedAt: null,
+        statusChangedByUserId: null,
+        statusChangeSource: null,
+        lastManualResendAt: null,
       },
       create: {
         id: DEMO_IDS.appointment3,
@@ -524,9 +690,129 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         doctorId: DEMO_IDS.doctor1,
         branchName: "Maadi · المعادي",
         startsAt: appt3StartsAt,
+        endsAt: appt3EndsAt,
+        status: "BOOKED",
+        source: "IMPORT",
+      },
+    }),
+    prisma.appointment.upsert({
+      where: { id: DEMO_IDS.appointment4 },
+      update: {
+        startsAt: appt4StartsAt,
+        endsAt: appt4EndsAt,
+        status: "NO_SHOW",
+        statusChangedAt: appt4EndsAt,
+        statusChangedByUserId: DEMO_IDS.deskUser,
+        statusChangeSource: "MANUAL",
+        lastManualResendAt: null,
+      },
+      create: {
+        id: DEMO_IDS.appointment4,
+        clinicId: DEMO_IDS.clinic,
+        patientId: DEMO_IDS.patient4,
+        doctorId: DEMO_IDS.doctor2,
+        branchName: "Nasr City · مدينة نصر",
+        startsAt: appt4StartsAt,
+        endsAt: appt4EndsAt,
+        status: "NO_SHOW",
+        source: "MANUAL",
+        statusChangedAt: appt4EndsAt,
+        statusChangedByUserId: DEMO_IDS.deskUser,
+        statusChangeSource: "MANUAL",
+      },
+    }),
+    prisma.appointment.upsert({
+      where: { id: DEMO_IDS.appointment5 },
+      update: {
+        startsAt: appt5StartsAt,
+        endsAt: appt5EndsAt,
+        status: "CONFIRMED",
+        statusChangedAt: new Date(tomorrowReminderSentAt.getTime() + 12 * 60_000),
+        statusChangeSource: "WEBHOOK",
+        lastManualResendAt: null,
+      },
+      create: {
+        id: DEMO_IDS.appointment5,
+        clinicId: DEMO_IDS.clinic,
+        patientId: DEMO_IDS.patient5,
+        doctorId: DEMO_IDS.doctor1,
+        branchName: "Maadi · المعادي",
+        startsAt: appt5StartsAt,
+        endsAt: appt5EndsAt,
+        status: "CONFIRMED",
+        source: "IMPORT",
+        statusChangedAt: new Date(tomorrowReminderSentAt.getTime() + 12 * 60_000),
+        statusChangeSource: "WEBHOOK",
+      },
+    }),
+    prisma.appointment.upsert({
+      where: { id: DEMO_IDS.appointment6 },
+      update: {
+        startsAt: appt6StartsAt,
+        endsAt: appt6EndsAt,
+        status: "BOOKED",
+        statusChangedAt: null,
+        statusChangedByUserId: null,
+        statusChangeSource: null,
+        lastManualResendAt: null,
+      },
+      create: {
+        id: DEMO_IDS.appointment6,
+        clinicId: DEMO_IDS.clinic,
+        patientId: DEMO_IDS.patient6,
+        doctorId: DEMO_IDS.doctor2,
+        branchName: "Nasr City · مدينة نصر",
+        startsAt: appt6StartsAt,
+        endsAt: appt6EndsAt,
+        status: "BOOKED",
+        source: "MANUAL",
+      },
+    }),
+    prisma.appointment.upsert({
+      where: { id: DEMO_IDS.appointment7 },
+      update: {
+        startsAt: appt7StartsAt,
+        endsAt: null,
+        status: "CANCELLED",
+        statusChangedAt: new Date(tomorrowReminderSentAt.getTime() + 30 * 60_000),
+        statusChangeSource: "WEBHOOK",
+        lastManualResendAt: null,
+      },
+      create: {
+        id: DEMO_IDS.appointment7,
+        clinicId: DEMO_IDS.clinic,
+        patientId: DEMO_IDS.patient1,
+        doctorId: DEMO_IDS.doctor1,
+        branchName: "Maadi · المعادي",
+        startsAt: appt7StartsAt,
         status: "CANCELLED",
         source: "IMPORT",
-        statusChangedAt: new Date("2027-01-09T17:00:00.000Z"),
+        statusChangedAt: new Date(tomorrowReminderSentAt.getTime() + 30 * 60_000),
+        statusChangeSource: "WEBHOOK",
+      },
+    }),
+    prisma.appointment.upsert({
+      where: { id: DEMO_IDS.appointment8 },
+      update: {
+        startsAt: appt8StartsAt,
+        endsAt: appt8EndsAt,
+        status: "SEEN",
+        statusChangedAt: appt8EndsAt,
+        statusChangedByUserId: DEMO_IDS.deskUser,
+        statusChangeSource: "MANUAL",
+        lastManualResendAt: null,
+      },
+      create: {
+        id: DEMO_IDS.appointment8,
+        clinicId: DEMO_IDS.clinic,
+        patientId: DEMO_IDS.patient2,
+        doctorId: DEMO_IDS.doctor2,
+        branchName: "Nasr City · مدينة نصر",
+        startsAt: appt8StartsAt,
+        endsAt: appt8EndsAt,
+        status: "SEEN",
+        source: "IMPORT",
+        statusChangedAt: appt8EndsAt,
         statusChangedByUserId: DEMO_IDS.deskUser,
         statusChangeSource: "MANUAL",
       },
@@ -543,7 +829,7 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         resultingOnHand: 8,
         reason: "Initial demo stock purchase",
         actorUserId: DEMO_IDS.ownerUser,
-        occurredAt: new Date("2027-01-04T09:00:00.000Z"),
+        occurredAt: parseCairoDateTime(fiveDaysAgoCairo, "11:00", CLINIC_TIMEZONE),
       },
     }),
     prisma.stockMovement.upsert({
@@ -558,7 +844,7 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         resultingOnHand: 3,
         reason: "Weekly chair consumption",
         actorUserId: DEMO_IDS.deskUser,
-        occurredAt: new Date("2027-01-08T15:00:00.000Z"),
+        occurredAt: parseCairoDateTime(yesterdayCairo, "17:00", CLINIC_TIMEZONE),
       },
     }),
     prisma.stockMovement.upsert({
@@ -573,12 +859,12 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         resultingOnHand: 12,
         reason: "Monthly consumables delivery",
         actorUserId: DEMO_IDS.ownerUser,
-        occurredAt: new Date("2027-01-05T11:00:00.000Z"),
+        occurredAt: parseCairoDateTime(fourDaysAgoCairo, "13:00", CLINIC_TIMEZONE),
       },
     }),
     prisma.materialPriceObservation.upsert({
       where: { id: DEMO_IDS.priceObs1 },
-      update: {},
+      update: { observedAt: priceObservedDate },
       create: {
         id: DEMO_IDS.priceObs1,
         clinicId: DEMO_IDS.clinic,
@@ -596,7 +882,7 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
     }),
     prisma.materialPriceObservation.upsert({
       where: { id: DEMO_IDS.priceObs2 },
-      update: {},
+      update: { observedAt: priceObservedDate },
       create: {
         id: DEMO_IDS.priceObs2,
         clinicId: DEMO_IDS.clinic,
@@ -643,11 +929,11 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         patientId: DEMO_IDS.patient1,
         insurerId: DEMO_IDS.insurer1,
         serviceCode: "D2740",
-        requestedAt: new Date("2027-01-06T08:00:00.000Z"),
+        requestedAt: parseCairoDateTime(fourDaysAgoCairo, "10:00", CLINIC_TIMEZONE),
         promisedTurnaroundHours: 48,
         insurerReference: "NC-2027-8841",
         status: "CHASING",
-        nextChaseAt: new Date("2027-01-09T09:00:00.000Z"),
+        nextChaseAt: parseCairoDateTime(yesterdayCairo, "11:00", CLINIC_TIMEZONE),
       },
     }),
     prisma.approvalRequest.upsert({
@@ -661,22 +947,26 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         patientId: DEMO_IDS.patient2,
         insurerId: DEMO_IDS.insurer2,
         serviceCode: "D3310",
-        requestedAt: new Date("2027-01-04T10:00:00.000Z"),
+        requestedAt: parseCairoDateTime(fiveDaysAgoCairo, "12:00", CLINIC_TIMEZONE),
         promisedTurnaroundHours: 72,
         insurerReference: "AM-2027-5520",
         status: "APPROVED",
-        closedAt: new Date("2027-01-06T12:00:00.000Z"),
+        closedAt: parseCairoDateTime(threeDaysAgoCairo, "14:00", CLINIC_TIMEZONE),
         closedByUserId: DEMO_IDS.deskUser,
       },
     }),
   ]);
 
-  // Tier 4: Reminders and daily chase tasks.
+  // Tier 4: Reminders (spanning READ, DELIVERED, and FAILED) and daily chase tasks.
   await Promise.all([
     prisma.reminder.upsert({
       where: { id: DEMO_IDS.reminder1 },
       update: {
+        scheduledFor: todayReminderSentAt,
+        sendDate: todaySendDate,
+        sentAt: todayReminderSentAt,
         status: "READ",
+        failureCode: null,
       },
       create: {
         id: DEMO_IDS.reminder1,
@@ -686,9 +976,9 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         templateName: "appointment_reminder_ar",
         templateVersion: "v1",
         language: "AR",
-        scheduledFor: reminderScheduledFor,
-        sendDate: reminderSendDate,
-        sentAt: reminderScheduledFor,
+        scheduledFor: todayReminderSentAt,
+        sendDate: todaySendDate,
+        sentAt: todayReminderSentAt,
         providerMessageId: "wamid.demo.reminder.001",
         status: "READ",
         isManualResend: false,
@@ -698,7 +988,11 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
     prisma.reminder.upsert({
       where: { id: DEMO_IDS.reminder2 },
       update: {
+        scheduledFor: todayReminderSentAt,
+        sendDate: todaySendDate,
+        sentAt: todayReminderSentAt,
         status: "DELIVERED",
+        failureCode: null,
       },
       create: {
         id: DEMO_IDS.reminder2,
@@ -708,18 +1002,175 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         templateName: "appointment_reminder_en",
         templateVersion: "v1",
         language: "EN",
-        scheduledFor: reminderScheduledFor,
-        sendDate: reminderSendDate,
-        sentAt: reminderScheduledFor,
+        scheduledFor: todayReminderSentAt,
+        sendDate: todaySendDate,
+        sentAt: todayReminderSentAt,
         providerMessageId: "wamid.demo.reminder.002",
         status: "DELIVERED",
         isManualResend: false,
         attemptCount: 1,
       },
     }),
+    prisma.reminder.upsert({
+      where: { id: DEMO_IDS.reminder3 },
+      update: {
+        scheduledFor: todayReminderSentAt,
+        sendDate: todaySendDate,
+        sentAt: null,
+        status: "FAILED",
+        failureCode: "131026",
+      },
+      create: {
+        id: DEMO_IDS.reminder3,
+        clinicId: DEMO_IDS.clinic,
+        appointmentId: DEMO_IDS.appointment3,
+        patientId: DEMO_IDS.patient3,
+        templateName: "appointment_reminder_ar",
+        templateVersion: "v1",
+        language: "AR",
+        scheduledFor: todayReminderSentAt,
+        sendDate: todaySendDate,
+        sentAt: null,
+        providerMessageId: "wamid.demo.reminder.003",
+        status: "FAILED",
+        failureCode: "131026",
+        isManualResend: false,
+        attemptCount: 2,
+      },
+    }),
+    prisma.reminder.upsert({
+      where: { id: DEMO_IDS.reminder4 },
+      update: {
+        scheduledFor: todayReminderSentAt,
+        sendDate: todaySendDate,
+        sentAt: todayReminderSentAt,
+        status: "DELIVERED",
+        failureCode: null,
+      },
+      create: {
+        id: DEMO_IDS.reminder4,
+        clinicId: DEMO_IDS.clinic,
+        appointmentId: DEMO_IDS.appointment4,
+        patientId: DEMO_IDS.patient4,
+        templateName: "appointment_reminder_ar",
+        templateVersion: "v1",
+        language: "AR",
+        scheduledFor: todayReminderSentAt,
+        sendDate: todaySendDate,
+        sentAt: todayReminderSentAt,
+        providerMessageId: "wamid.demo.reminder.004",
+        status: "DELIVERED",
+        isManualResend: false,
+        attemptCount: 1,
+      },
+    }),
+    prisma.reminder.upsert({
+      where: { id: DEMO_IDS.reminder5 },
+      update: {
+        scheduledFor: tomorrowReminderSentAt,
+        sendDate: tomorrowSendDate,
+        sentAt: tomorrowReminderSentAt,
+        status: "READ",
+        failureCode: null,
+      },
+      create: {
+        id: DEMO_IDS.reminder5,
+        clinicId: DEMO_IDS.clinic,
+        appointmentId: DEMO_IDS.appointment5,
+        patientId: DEMO_IDS.patient5,
+        templateName: "appointment_reminder_en",
+        templateVersion: "v1",
+        language: "EN",
+        scheduledFor: tomorrowReminderSentAt,
+        sendDate: tomorrowSendDate,
+        sentAt: tomorrowReminderSentAt,
+        providerMessageId: "wamid.demo.reminder.005",
+        status: "READ",
+        isManualResend: false,
+        attemptCount: 1,
+      },
+    }),
+    prisma.reminder.upsert({
+      where: { id: DEMO_IDS.reminder6 },
+      update: {
+        scheduledFor: tomorrowReminderSentAt,
+        sendDate: tomorrowSendDate,
+        sentAt: tomorrowReminderSentAt,
+        status: "DELIVERED",
+        failureCode: null,
+      },
+      create: {
+        id: DEMO_IDS.reminder6,
+        clinicId: DEMO_IDS.clinic,
+        appointmentId: DEMO_IDS.appointment6,
+        patientId: DEMO_IDS.patient6,
+        templateName: "appointment_reminder_ar",
+        templateVersion: "v1",
+        language: "AR",
+        scheduledFor: tomorrowReminderSentAt,
+        sendDate: tomorrowSendDate,
+        sentAt: tomorrowReminderSentAt,
+        providerMessageId: "wamid.demo.reminder.006",
+        status: "DELIVERED",
+        isManualResend: false,
+        attemptCount: 1,
+      },
+    }),
+    prisma.reminder.upsert({
+      where: { id: DEMO_IDS.reminder7 },
+      update: {
+        scheduledFor: tomorrowReminderSentAt,
+        sendDate: tomorrowSendDate,
+        sentAt: tomorrowReminderSentAt,
+        status: "READ",
+        failureCode: null,
+      },
+      create: {
+        id: DEMO_IDS.reminder7,
+        clinicId: DEMO_IDS.clinic,
+        appointmentId: DEMO_IDS.appointment7,
+        patientId: DEMO_IDS.patient1,
+        templateName: "appointment_reminder_ar",
+        templateVersion: "v1",
+        language: "AR",
+        scheduledFor: tomorrowReminderSentAt,
+        sendDate: tomorrowSendDate,
+        sentAt: tomorrowReminderSentAt,
+        providerMessageId: "wamid.demo.reminder.007",
+        status: "READ",
+        isManualResend: false,
+        attemptCount: 1,
+      },
+    }),
+    prisma.reminder.upsert({
+      where: { id: DEMO_IDS.reminder8 },
+      update: {
+        scheduledFor: histReminderSentAt,
+        sendDate: histSendDate,
+        sentAt: histReminderSentAt,
+        status: "READ",
+        failureCode: null,
+      },
+      create: {
+        id: DEMO_IDS.reminder8,
+        clinicId: DEMO_IDS.clinic,
+        appointmentId: DEMO_IDS.appointment8,
+        patientId: DEMO_IDS.patient2,
+        templateName: "appointment_reminder_en",
+        templateVersion: "v1",
+        language: "EN",
+        scheduledFor: histReminderSentAt,
+        sendDate: histSendDate,
+        sentAt: histReminderSentAt,
+        providerMessageId: "wamid.demo.reminder.008",
+        status: "READ",
+        isManualResend: false,
+        attemptCount: 1,
+      },
+    }),
     prisma.approvalChaseTask.upsert({
       where: { id: DEMO_IDS.chaseTask1 },
-      update: {},
+      update: { chaseDate },
       create: {
         id: DEMO_IDS.chaseTask1,
         clinicId: DEMO_IDS.clinic,
@@ -733,11 +1184,14 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
     }),
   ]);
 
-  // Tier 5: Inbound message events referencing seeded reminders.
+  // Tier 5: Inbound and failure message events referencing seeded reminders,
+  // including two open Needs Attention free-text replies (Arabic + English).
   await Promise.all([
     prisma.messageEvent.upsert({
       where: { id: DEMO_IDS.messageEvent1 },
-      update: {},
+      update: {
+        occurredAt: new Date(todayReminderSentAt.getTime() + 10 * 60_000),
+      },
       create: {
         id: DEMO_IDS.messageEvent1,
         clinicId: DEMO_IDS.clinic,
@@ -750,12 +1204,18 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         eventType: "BUTTON_CONFIRM",
         needsAttention: false,
         payloadRedacted: { buttonId: "confirm" },
-        occurredAt: new Date("2027-01-09T16:15:00.000Z"),
+        occurredAt: new Date(todayReminderSentAt.getTime() + 10 * 60_000),
       },
     }),
     prisma.messageEvent.upsert({
       where: { id: DEMO_IDS.messageEvent2 },
-      update: {},
+      update: {
+        replyText: "Can we move 30 minutes later please?",
+        needsAttention: true,
+        attentionResolvedAt: null,
+        attentionResolvedByUserId: null,
+        occurredAt: new Date(todayReminderSentAt.getTime() + 25 * 60_000),
+      },
       create: {
         id: DEMO_IDS.messageEvent2,
         clinicId: DEMO_IDS.clinic,
@@ -769,7 +1229,112 @@ export async function seedDemoClinic(prisma: PrismaClient): Promise<void> {
         replyText: "Can we move 30 minutes later please?",
         needsAttention: true,
         payloadRedacted: { type: "text" },
-        occurredAt: new Date("2027-01-09T16:30:00.000Z"),
+        occurredAt: new Date(todayReminderSentAt.getTime() + 25 * 60_000),
+      },
+    }),
+    prisma.messageEvent.upsert({
+      where: { id: DEMO_IDS.messageEvent3 },
+      update: {
+        occurredAt: new Date(todayReminderSentAt.getTime() + 2 * 60_000),
+      },
+      create: {
+        id: DEMO_IDS.messageEvent3,
+        clinicId: DEMO_IDS.clinic,
+        reminderId: DEMO_IDS.reminder3,
+        appointmentId: DEMO_IDS.appointment3,
+        patientId: DEMO_IDS.patient3,
+        direction: "OUTBOUND",
+        providerMessageId: "wamid.demo.reminder.003",
+        providerEventId: "wamid.demo.outbound.failed.003",
+        eventType: "FAILED",
+        needsAttention: false,
+        payloadRedacted: { errorCode: "131026" },
+        occurredAt: new Date(todayReminderSentAt.getTime() + 2 * 60_000),
+      },
+    }),
+    prisma.messageEvent.upsert({
+      where: { id: DEMO_IDS.messageEvent4 },
+      update: {
+        occurredAt: new Date(tomorrowReminderSentAt.getTime() + 12 * 60_000),
+      },
+      create: {
+        id: DEMO_IDS.messageEvent4,
+        clinicId: DEMO_IDS.clinic,
+        reminderId: DEMO_IDS.reminder5,
+        appointmentId: DEMO_IDS.appointment5,
+        patientId: DEMO_IDS.patient5,
+        direction: "INBOUND",
+        providerMessageId: "wamid.demo.reminder.005",
+        providerEventId: "wamid.demo.inbound.confirm.005",
+        eventType: "BUTTON_CONFIRM",
+        needsAttention: false,
+        payloadRedacted: { buttonId: "confirm" },
+        occurredAt: new Date(tomorrowReminderSentAt.getTime() + 12 * 60_000),
+      },
+    }),
+    prisma.messageEvent.upsert({
+      where: { id: DEMO_IDS.messageEvent5 },
+      update: {
+        replyText: "هل ممكن أجي بدري نص ساعة؟",
+        needsAttention: true,
+        attentionResolvedAt: null,
+        attentionResolvedByUserId: null,
+        occurredAt: new Date(tomorrowReminderSentAt.getTime() + 20 * 60_000),
+      },
+      create: {
+        id: DEMO_IDS.messageEvent5,
+        clinicId: DEMO_IDS.clinic,
+        reminderId: DEMO_IDS.reminder6,
+        appointmentId: DEMO_IDS.appointment6,
+        patientId: DEMO_IDS.patient6,
+        direction: "INBOUND",
+        providerMessageId: "wamid.demo.reminder.006",
+        providerEventId: "wamid.demo.inbound.text.006",
+        eventType: "TEXT_REPLY",
+        replyText: "هل ممكن أجي بدري نص ساعة؟",
+        needsAttention: true,
+        payloadRedacted: { type: "text" },
+        occurredAt: new Date(tomorrowReminderSentAt.getTime() + 20 * 60_000),
+      },
+    }),
+    prisma.messageEvent.upsert({
+      where: { id: DEMO_IDS.messageEvent6 },
+      update: {
+        occurredAt: new Date(tomorrowReminderSentAt.getTime() + 30 * 60_000),
+      },
+      create: {
+        id: DEMO_IDS.messageEvent6,
+        clinicId: DEMO_IDS.clinic,
+        reminderId: DEMO_IDS.reminder7,
+        appointmentId: DEMO_IDS.appointment7,
+        patientId: DEMO_IDS.patient1,
+        direction: "INBOUND",
+        providerMessageId: "wamid.demo.reminder.007",
+        providerEventId: "wamid.demo.inbound.cancel.007",
+        eventType: "BUTTON_CANCEL",
+        needsAttention: false,
+        payloadRedacted: { buttonId: "cancel" },
+        occurredAt: new Date(tomorrowReminderSentAt.getTime() + 30 * 60_000),
+      },
+    }),
+    prisma.messageEvent.upsert({
+      where: { id: DEMO_IDS.messageEvent7 },
+      update: {
+        occurredAt: new Date(histReminderSentAt.getTime() + 18 * 60_000),
+      },
+      create: {
+        id: DEMO_IDS.messageEvent7,
+        clinicId: DEMO_IDS.clinic,
+        reminderId: DEMO_IDS.reminder8,
+        appointmentId: DEMO_IDS.appointment8,
+        patientId: DEMO_IDS.patient2,
+        direction: "INBOUND",
+        providerMessageId: "wamid.demo.reminder.008",
+        providerEventId: "wamid.demo.inbound.confirm.008",
+        eventType: "BUTTON_CONFIRM",
+        needsAttention: false,
+        payloadRedacted: { buttonId: "confirm" },
+        occurredAt: new Date(histReminderSentAt.getTime() + 18 * 60_000),
       },
     }),
   ]);

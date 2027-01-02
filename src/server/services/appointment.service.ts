@@ -4,6 +4,7 @@ import type { AuthContext } from "@/server/auth/session";
 import { getTenantDb } from "@/server/db/tenant";
 import { parseAppointmentCsv } from "@/server/lib/csv";
 import { ConflictError, NotFoundError, ValidationError } from "@/server/lib/errors";
+import { DEMO_CSV_MAX_ROWS } from "@/server/services/demo.service";
 import { hashPhoneForTombstone, normalizePhoneE164 } from "@/server/lib/phone";
 import {
   CLINIC_TIMEZONE,
@@ -997,6 +998,11 @@ export async function importAppointmentsCsv(
   const input = importAppointmentsCsvSchema.parse(rawInput);
   const timeZone = ctx.activeClinic.timezone || CLINIC_TIMEZONE;
   const parsed = parseAppointmentCsv(input.csvText);
+  if (ctx.activeClinic.isDemo && parsed.rows.length > DEMO_CSV_MAX_ROWS) {
+    throw new ValidationError(
+      `Demo sandbox CSV imports are limited to ${DEMO_CSV_MAX_ROWS} rows per file.`
+    );
+  }
   const tenantDb = getTenantDb(ctx);
 
   // Step 1: Parse and validate each row independently without DB calls.
