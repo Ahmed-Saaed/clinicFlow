@@ -15,7 +15,14 @@ export type ClinicDomainStatus =
   | "READ"
   | "FAILED"
   | "SKIPPED"
-  | "PENDING";
+  | "PENDING"
+  | "REQUESTED"
+  | "CHASING"
+  | "APPROVED"
+  | "REJECTED"
+  | "ABANDONED"
+  | "OPEN"
+  | "COMPLETED";
 
 const TONE_CLASSES: Record<StatusTone, string> = {
   success: "bg-status-success-bg text-status-success-fg border-status-success-border",
@@ -30,15 +37,22 @@ const DOMAIN_STATUS_TONE: Record<ClinicDomainStatus, StatusTone> = {
   CONFIRMED: "success",
   DELIVERED: "success",
   READ: "success",
+  APPROVED: "success",
+  COMPLETED: "success",
   SCHEDULED: "warning",
   SENT: "warning",
   PENDING: "warning",
+  CHASING: "warning",
+  OPEN: "warning",
   FAILED: "destructive",
   CANCELLED: "destructive",
   NO_SHOW: "destructive",
+  REJECTED: "destructive",
   BOOKED: "info",
+  REQUESTED: "info",
   SEEN: "neutral",
   SKIPPED: "neutral",
+  ABANDONED: "neutral",
 };
 
 /**

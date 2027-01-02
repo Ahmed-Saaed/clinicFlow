@@ -1,5 +1,6 @@
 import { serve } from "inngest/next";
 import { inngest } from "@/server/inngest/client";
+import { dailyApprovalChaseFunction } from "@/server/inngest/functions/approval-jobs";
 import { demoResetSandboxFunction } from "@/server/inngest/functions/demo-reset";
 import {
   remindersCronFunction,
@@ -15,8 +16,8 @@ export const dynamic = "force-dynamic";
 /**
  * `GET`, `POST`, `PUT /api/inngest`
  * Registers ClinicFlow's scheduled reminder cron, send worker, nightly demo
- * sandbox reset cron, nightly stock drift check, and daily low-stock escalation
- * and digest jobs with Inngest.
+ * sandbox reset cron, nightly stock drift check, daily low-stock escalation
+ * and digest jobs, and daily insurance approval chase job with Inngest.
  */
 export const { GET, POST, PUT } = serve({
   client: inngest,
@@ -26,5 +27,6 @@ export const { GET, POST, PUT } = serve({
     demoResetSandboxFunction,
     stockProjectionDriftCheckFunction,
     lowStockEscalationAndDigestFunction,
+    dailyApprovalChaseFunction,
   ],
 });

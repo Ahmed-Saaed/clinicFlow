@@ -277,6 +277,17 @@ export function NotificationBell({
                           compact
                         />
                       </div>
+                    ) : item.type === "APPROVAL_OVERDUE" &&
+                      typeof item.payload.overdueCount === "number" ? (
+                      <p className="text-xs text-muted-foreground tabular-nums">
+                        {t("summary.approvalOverdue", {
+                          count: item.payload.overdueCount,
+                          insurers:
+                            typeof item.payload.insurerCount === "number"
+                              ? item.payload.insurerCount
+                              : 1,
+                        })}
+                      </p>
                     ) : null}
 
                     <div className="flex items-center justify-between gap-2 pt-0.5">

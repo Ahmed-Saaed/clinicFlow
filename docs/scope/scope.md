@@ -60,7 +60,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 9 | Public landing page & interactive sandbox demo | Release 2 | done |
 | 10 | Materials, suppliers & stock ledger | Release 3 | done |
 | 11 | Supplier price observations & alerts | Release 3 | done |
-| 12 | Insurers, approval requests & chase list | Release 4 | planned |
+| 12 | Insurers, approval requests & chase list | Release 4 | in-progress |
 
 ## Foundations
 
@@ -302,7 +302,8 @@ Record append only supplier price observations in EGP minor units with mandatory
   keeping clinical diagnoses and attachments completely out of ClinicFlow.
 -->
 
-### 12. Insurers, approval requests & chase list · planned
+### 12. Insurers, approval requests & chase list · in-progress
+code in src/server/services/insurer.service.ts, src/server/services/approval.service.ts, src/server/inngest/functions/approval-jobs.ts, src/app/api/insurers/, src/app/api/approval-requests/, src/app/api/patients/, src/components/approvals/, and src/app/[locale]/(workspace)/approvals/
 <!--
   NO SPEC NEEDED HERE:
   Extends your existing clinic scoped CRUD, read time calculations, and idempotent daily job patterns.
@@ -310,7 +311,9 @@ Record append only supplier price observations in EGP minor units with mandatory
 -->
 Manage insurer turnaround rules, track approval requests by insurer service code with read time hours waiting, generate at most one chase task per overdue approval per day, require close reasons for rejections or abandonments, and show a daily summary grouped by insurer.
 **Done when:** approvals store no clinical text or attachments, hours waiting is computed at read time and never stored, overdue approvals sort by longest wait first, running the chase job twice creates one task per approval, rejecting without a reason is refused, and daily insurer counts match the live chase list.
-- [ ] Build it: `/develop insurers, approval requests & chase list`
+- [x] Build it: `/develop insurers, approval requests & chase list`
+- [x] Verify it: `/check verify insurers, approval requests & chase list`
+- [x] Test it: `/test insurers, approval requests & chase list`
 
 ## Deferred
 <!--

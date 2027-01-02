@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
+  FileCheck2,
   LogOut,
   Package,
   Settings,
@@ -104,6 +105,14 @@ export function WorkspaceShell({
       href: "/materials",
       label: tNav("materials"),
       icon: Package,
+    });
+  }
+
+  if (permissionSet.has("approvals.read")) {
+    navItems.push({
+      href: "/approvals",
+      label: tNav("insurance"),
+      icon: FileCheck2,
     });
   }
 
