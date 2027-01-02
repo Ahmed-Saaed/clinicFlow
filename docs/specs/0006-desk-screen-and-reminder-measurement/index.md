@@ -1,7 +1,7 @@
 # 0006. Desk screen and reminder measurement
 
 **Date**: 2027-01-01
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

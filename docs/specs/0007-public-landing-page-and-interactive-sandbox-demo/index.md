@@ -1,7 +1,7 @@
 # 0007. Public landing page and interactive sandbox demo
 
 **Date**: 2027-01-02
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

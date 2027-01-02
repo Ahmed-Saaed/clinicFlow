@@ -56,10 +56,10 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 5 | Authentication & clinic workspace | Release 1 | in-progress |
 | 6 | Appointments & CSV import | Release 1 | in-progress |
 | 7 | WhatsApp reminders & webhook loop | Release 1 | in-progress |
-| 8 | Desk screen & reminder measurement | Release 1 | in-progress |
-| 9 | Public landing page & interactive sandbox demo | Release 2 | in-progress |
-| 10 | Materials, suppliers & stock ledger | Release 3 | in-progress |
-| 11 | Supplier price observations & alerts | Release 3 | planned |
+| 8 | Desk screen & reminder measurement | Release 1 | done |
+| 9 | Public landing page & interactive sandbox demo | Release 2 | done |
+| 10 | Materials, suppliers & stock ledger | Release 3 | done |
+| 11 | Supplier price observations & alerts | Release 3 | done |
 | 12 | Insurers, approval requests & chase list | Release 4 | planned |
 
 ## Foundations
@@ -204,7 +204,7 @@ Send scheduled WhatsApp reminders using clinic approved templates, verify signed
 - [ ] Review it (fresh model): `/check review whatsapp reminders & webhook loop`
 - [x] Document it: `/document whatsapp reminders & webhook loop`
 
-### 8. Desk screen & reminder measurement · in-progress
+### 8. Desk screen & reminder measurement · done
 spec [0006](../specs/0006-desk-screen-and-reminder-measurement/index.md) · code in src/server/services/desk.service.ts, src/server/services/measurement.service.ts, src/app/api/desk/, src/app/api/measurement/, src/components/desk/, src/components/measurement/, src/app/[locale]/(workspace)/desk/, and src/app/[locale]/(workspace)/measurement/
 <!--
   WHY THIS MATTERS FOR SALES:
@@ -232,7 +232,7 @@ Give the desk a live daily view of today and tomorrow appointments with delivery
   to understand and test ClinicFlow in ten seconds without setting up WhatsApp credentials or touching real data.
 -->
 
-### 9. Public landing page & interactive sandbox demo · in-progress
+### 9. Public landing page & interactive sandbox demo · done
 spec [0007](../specs/0007-public-landing-page-and-interactive-sandbox-demo/index.md) · code in prisma/seed.ts, src/server/lib/env.ts, src/server/lib/seo.ts, src/server/services/demo.service.ts, src/server/inngest/functions/demo-reset.ts, src/app/api/demo/, src/app/sitemap.ts, src/app/robots.ts, src/components/public/, src/components/workspace/demo-sandbox-banner.tsx, and src/app/[locale]/
 <!--
   WHY THIS COMES RIGHT AFTER RELEASE 1:
@@ -260,8 +260,8 @@ Ship an Arabic and English public landing page with SEO metadata, privacy and te
   Adding this release turns ClinicFlow from a reminder tool into a daily cost control system.
 -->
 
-### 10. Materials, suppliers & stock ledger · in-progress
-spec [0008](../specs/0008-materials-suppliers-and-stock-ledger/index.md)
+### 10. Materials, suppliers & stock ledger · done
+spec [0008](../specs/0008-materials-suppliers-and-stock-ledger/index.md) · code in src/server/services/material.service.ts, src/server/services/supplier.service.ts, src/server/services/stock-ledger.service.ts, src/server/services/notification.service.ts, src/server/inngest/functions/stock-jobs.ts, src/app/api/materials/, src/app/api/suppliers/, src/app/api/notifications/, src/components/materials/, src/components/workspace/notification-bell.tsx, and src/app/[locale]/(workspace)/materials/
 <!--
   WHY THIS NEEDS A SPEC:
   Stock is an append only movement ledger, never a mutable number that gets overwritten.
@@ -271,15 +271,16 @@ spec [0008](../specs/0008-materials-suppliers-and-stock-ledger/index.md)
 Manage the clinic material catalogue and suppliers, track stock exclusively through an append only movement ledger, check on hand totals nightly, and raise deduplicated low stock alerts when stock crosses below threshold.
 **Done when:** every stock change writes a movement row with actor and reason, deleting a material with history is refused in favor of archiving, crossing a threshold twice raises one alert, acknowledging closes it until a new crossing, unacknowledged alerts escalate once after 7 days, and the nightly check confirms zero drift.
 - [x] Design it (spec): `/architect materials, suppliers & stock ledger`
-- [ ] Build it: `/develop materials, suppliers & stock ledger`
-  - [ ] Materials and suppliers CRUD, active name uniqueness, history guarded delete, and archive/restore services plus APIs (AC-1, AC-2)
-  - [ ] Row locked append only stock movement ledger, negative stock guard, threshold crossing detection, and deduplicated low stock alerts (AC-3, AC-4)
-  - [ ] Notification inbox, read/acknowledge APIs, nightly projection drift check, daily below threshold digest, 7 day escalation job, and demo seed baseline (AC-5, AC-6, AC-7)
-  - [ ] Bilingual `/[locale]/materials` workspace, Movement Ledger Drawer, header notification bell, clinic stock settings controls, and Vitest plus Playwright verification (AC-1 through AC-8)
-- [ ] Verify it: `/check verify materials, suppliers & stock ledger`
-- [ ] Test it: `/test materials, suppliers & stock ledger`
+- [x] Build it: `/develop materials, suppliers & stock ledger`
+  - [x] Materials and suppliers CRUD, active name uniqueness, history guarded delete, and archive/restore services plus APIs (AC-1, AC-2)
+  - [x] Row locked append only stock movement ledger, negative stock guard, threshold crossing detection, and deduplicated low stock alerts (AC-3, AC-4)
+  - [x] Notification inbox, read/acknowledge APIs, nightly projection drift check, daily below threshold digest, 7 day escalation job, and demo seed baseline (AC-5, AC-6, AC-7)
+  - [x] Bilingual `/[locale]/materials` workspace, Movement Ledger Drawer, header notification bell, clinic stock settings controls, and Vitest plus Playwright verification (AC-1 through AC-8)
+- [x] Verify it: `/check verify materials, suppliers & stock ledger`
+- [x] Test it: `/test materials, suppliers & stock ledger`
 
-### 11. Supplier price observations & alerts · planned
+### 11. Supplier price observations & alerts · done
+code in src/server/services/price-observation.service.ts, src/server/services/price-alert-rule.service.ts, src/app/api/materials/[materialId]/prices/, src/app/api/materials/price-alert-rules/, src/components/shared/price-observation-display.tsx, src/components/materials/material-prices-drawer.tsx, and src/components/materials/price-alert-rules-panel.tsx
 <!--
   NO SPEC NEEDED HERE:
   The calculation rules, integer EGP storage, supplier independence, zero price edge case,
@@ -288,7 +289,9 @@ Manage the clinic material catalogue and suppliers, track stock exclusively thro
 -->
 Record append only supplier price observations in EGP minor units with mandatory observed date and source reference, display chronological price history per supplier with no market averages, and send deduplicated percentage change alerts to authorized users.
 **Done when:** saving a price without a source or date is rejected, every price display includes its observed date and source type, different suppliers and currencies never compare against each other, zero prior price never divides by zero, duplicate submissions create one alert per eligible user, and unauthorized receptionists cannot read or write prices.
-- [ ] Build it: `/develop supplier price observations & alerts`
+- [x] Build it: `/develop supplier price observations & alerts`
+- [x] Verify it: `/check verify supplier price observations & alerts`
+- [x] Test it: `/test supplier price observations & alerts`
 
 ## Release 4: Insurance pre approval chasing
 
