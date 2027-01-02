@@ -12,7 +12,7 @@ Design direction: [design.md](../../design.md) · Semantic tokens: [src/app/glob
 - `design-system/`: Development only visual showcase rendered at `/[locale]/design-system`.
 - `public/`: Bilingual `PublicShell` and one click sandbox demo launcher for landing, privacy, and terms pages.
 - `workspace/`: Authenticated `WorkspaceShell`, `DemoSandboxBanner`, `NotificationBell`, and clinic settings panels.
-- `appointments/`, `desk/`, `measurement/`, `materials/`: Feature workspace screens and logical `side="end"` drawers (`ReminderDrawer`, `MaterialLedgerDrawer`, `MaterialPricesDrawer`, `PriceAlertRulesPanel`).
+- `appointments/`, `desk/`, `measurement/`, `materials/`, `approvals/`: Feature workspace screens and logical `side="end"` drawers (`ReminderDrawer`, `MaterialLedgerDrawer`, `MaterialPricesDrawer`, `PriceAlertRulesPanel`, `ApprovalDetailDrawer`).
 
 ## Conventions
 

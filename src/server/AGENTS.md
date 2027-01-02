@@ -13,9 +13,9 @@ Holds ClinicFlow's backend domain services, Better Auth session and permission l
 | `src/server/auth/auth.ts` | Lazy `getAuth()` Better Auth setup (`cookieCache: false`, DB rate limits, `disableSignUp: true`, audit hooks) |
 | `src/server/auth/permissions.ts` | 21 canonical dot notation permissions, role defaults (`OWNER`, `OPERATOR`, `DESK`), and grantable desk permissions |
 | `src/server/auth/session.ts` | `getOptionalAuthContext`, `requireAuth`, `requirePermission`, `requireRole`, and `withApiAuth` route wrapper |
-| `src/server/services/*.service.ts` | Domain services (`appointment`, `demo`, `desk`, `material`, `measurement`, `notification`, `price-alert-rule`, `price-observation`, `reminder`, `stock-ledger`, `supplier`, `whatsapp-webhook`, `workspace`) |
+| `src/server/services/*.service.ts` | Domain services (`appointment`, `approval`, `demo`, `desk`, `insurer`, `material`, `measurement`, `notification`, `price-alert-rule`, `price-observation`, `reminder`, `stock-ledger`, `supplier`, `whatsapp-webhook`, `workspace`) |
 | `src/server/inngest/client.ts` | Inngest client (`id: "clinicflow"`) and `assertInngestConfigured()` |
-| `src/server/inngest/functions/*.ts` | Scheduled Cairo crons and workers (`reminders`, `demo-reset`, `stock-jobs`) |
+| `src/server/inngest/functions/*.ts` | Scheduled Cairo crons and workers (`reminders`, `demo-reset`, `stock-jobs`, `approval-jobs`) |
 | `src/server/integrations/whatsapp/` | `WhatsAppProvider` interface, Meta Graph API adapter, and deterministic `MockWhatsAppProvider` |
 | `src/server/lib/env.ts` | Lazy Zod environment getters so `next build` passes without live runtime secrets |
 | `src/server/lib/errors.ts` | `AppError` hierarchy (`ValidationError` 422, `ConflictError` 409, `RateLimitError` 429, `DemoActionRestrictedError` 403, etc.) |

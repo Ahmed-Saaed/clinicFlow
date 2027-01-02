@@ -60,7 +60,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 9 | Public landing page & interactive sandbox demo | Release 2 | done |
 | 10 | Materials, suppliers & stock ledger | Release 3 | done |
 | 11 | Supplier price observations & alerts | Release 3 | done |
-| 12 | Insurers, approval requests & chase list | Release 4 | in-progress |
+| 12 | Insurers, approval requests & chase list | Release 4 | done |
 
 ## Foundations
 
@@ -302,7 +302,7 @@ Record append only supplier price observations in EGP minor units with mandatory
   keeping clinical diagnoses and attachments completely out of ClinicFlow.
 -->
 
-### 12. Insurers, approval requests & chase list · in-progress
+### 12. Insurers, approval requests & chase list · done
 code in src/server/services/insurer.service.ts, src/server/services/approval.service.ts, src/server/inngest/functions/approval-jobs.ts, src/app/api/insurers/, src/app/api/approval-requests/, src/app/api/patients/, src/components/approvals/, and src/app/[locale]/(workspace)/approvals/
 <!--
   NO SPEC NEEDED HERE:

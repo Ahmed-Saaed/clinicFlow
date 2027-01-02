@@ -16,6 +16,7 @@ Playwright browser tests verifying ClinicFlow's rendered Arabic RTL and English 
 | `e2e/public-demo.spec.ts` | Public landing page, Law 151 privacy/terms, one click sandbox launch, and Owner/Desk switcher |
 | `e2e/materials-stock.spec.ts` | Materials catalogue, suppliers, append only stock movement ledger, and low stock alerts |
 | `e2e/price-observations.spec.ts` | Supplier price observations, zero prior price handling, currency isolation, alert deduplication, and Desk 403 gating |
+| `e2e/approvals.spec.ts` | Insurers directory, overdue approval chase list sorting, idempotent daily chase job, rejection reason guard, and bilingual RTL/LTR layout |
 
 ## Commands
 

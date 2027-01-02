@@ -10,10 +10,10 @@ Thin Next.js 16 App Router HTTP boundaries for ClinicFlow. Route Handlers parse 
 |---|---|
 | `src/app/api/health/route.ts` | Public liveness and database readiness probe (`Cache-Control: no-store`) |
 | `src/app/api/auth/[...all]/route.ts` | Lazy Better Auth handler plus demo password change guard (`403 DEMO_ACTION_RESTRICTED`) |
-| `src/app/api/inngest/route.ts` | Inngest `serve()` endpoint registering all 5 scheduled and worker functions (`GET`, `POST`, `PUT`) |
+| `src/app/api/inngest/route.ts` | Inngest `serve()` endpoint registering all 6 scheduled and worker functions (`GET`, `POST`, `PUT`) |
 | `src/app/api/webhooks/whatsapp/route.ts` | Meta webhook verification (`GET`) and raw byte HMAC SHA256 signed event ingestion (`POST`) |
 | `src/app/api/demo/*/route.ts` | Public `enter` (same origin + Postgres IP rate limit) and authenticated `switch-role` / `reset` sandbox routes |
-| `src/app/api/desk/**`, `measurement/**`, `appointments/**`, `materials/**`, `suppliers/**`, `notifications/**`, `workspace/**` | Authenticated clinic scoped operational APIs wrapped with `withApiAuth` |
+| `src/app/api/desk/**`, `measurement/**`, `appointments/**`, `materials/**`, `suppliers/**`, `notifications/**`, `insurers/**`, `approval-requests/**`, `patients/**`, `workspace/**` | Authenticated clinic scoped operational APIs wrapped with `withApiAuth` |
 
 ## Conventions
 
